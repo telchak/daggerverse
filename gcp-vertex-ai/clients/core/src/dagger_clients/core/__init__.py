@@ -93,6 +93,8 @@ class ArtifactDimensionKind(_Enum):
 
     MODULE = 'MODULE'
 
+    NAME = 'NAME'
+
     TYPE = 'TYPE'
 
 
@@ -213,14 +215,40 @@ class FileType(_Enum):
     """unknown file type"""
 
 
+class ForwardLevel(_Enum):
+    """How a binding can forward a service endpoint. Each level permits
+    less forwarding than the level before it."""
+
+    ANY_PROTOCOL = 'ANY_PROTOCOL'
+    """Forwarding is permitted to a unix socket, to any TCP port, or to a native connection."""
+
+    IP = 'IP'
+    """Forwarding is permitted only at the IP layer: all ports, UDP, and the IP address of the client are kept.
+
+    Use this for FTP, SIP, and access control by IP address. Only a port of a container can have this level.
+    """
+
+    TCP_ANY_PORT = 'TCP_ANY_PORT'
+    """Forwarding is permitted only to a TCP port.
+
+    Use this for servers whose clients connect again to the same address, for example to follow URLs.
+    """
+
+    TCP_SAME_PORT = 'TCP_SAME_PORT'
+    """Forwarding is permitted only to a TCP port with the same number.
+
+    Use this for servers that tell clients their port.
+    """
+
+
 class FunctionCachePolicy(_Enum):
     """The behavior configured for function result caching."""
 
-    Default = 'Default'
+    DEFAULT = 'DEFAULT'
 
-    Never = 'Never'
+    NEVER = 'NEVER'
 
-    PerSession = 'PerSession'
+    PER_SESSION = 'PER_SESSION'
 
 
 class GitPushDisposition(_Enum):
@@ -255,27 +283,21 @@ class IdentifierWordKind(_Enum):
 class ImageLayerCompression(_Enum):
     """Compression algorithm to use for image layers."""
 
-    EStarGZ = 'EStarGZ'
-    ESTARGZ = 'EStarGZ'
+    ESTARGZ = 'ESTARGZ'
 
-    Gzip = 'Gzip'
-    GZIP = 'Gzip'
+    GZIP = 'GZIP'
 
-    Uncompressed = 'Uncompressed'
-    UNCOMPRESSED = 'Uncompressed'
+    UNCOMPRESSED = 'UNCOMPRESSED'
 
-    Zstd = 'Zstd'
-    ZSTD = 'Zstd'
+    ZSTD = 'ZSTD'
 
 
 class ImageMediaTypes(_Enum):
     """Mediatypes to use in published or exported image metadata."""
 
-    DockerMediaTypes = 'DockerMediaTypes'
-    DOCKER = 'DockerMediaTypes'
+    DOCKER = 'DOCKER'
 
-    OCIMediaTypes = 'OCIMediaTypes'
-    OCI = 'OCIMediaTypes'
+    OCI = 'OCI'
 
 
 class LLMContentBlockKind(_Enum):
@@ -524,6 +546,8 @@ class BuildArg(_Input):
         if not (isinstance(self.value, str)):
             raise _type_error("BuildArg.__init__", "value", self.value, "str")
 
+    _graphql_names = (('name', 'name'), ('value', 'value'))
+
 
 @_dataclass(slots=True)
 class LLMContentBlockInput(_Input):
@@ -586,6 +610,8 @@ class LLMContentBlockInput(_Input):
         if not (self.tool_name is None or isinstance(self.tool_name, str)):
             raise _type_error("LLMContentBlockInput.__init__", "tool_name", self.tool_name, "str | None")
 
+    _graphql_names = (('kind', 'kind'), ('arguments', 'arguments'), ('call_id', 'callId'), ('content', 'content'), ('data', 'data'), ('errored', 'errored'), ('file', 'file'), ('mime_type', 'mimeType'), ('signature', 'signature'), ('text', 'text'), ('tool_name', 'toolName'))
+
 
 @_dataclass(slots=True)
 class LLMMessageOriginInput(_Input):
@@ -614,6 +640,8 @@ class LLMMessageOriginInput(_Input):
         if not (self.reply_to is None or isinstance(self.reply_to, str)):
             raise _type_error("LLMMessageOriginInput.__init__", "reply_to", self.reply_to, "str | None")
 
+    _graphql_names = (('kind', 'kind'), ('agent_name', 'agentName'), ('ref', 'ref'), ('reply_to', 'replyTo'))
+
 
 @_dataclass(slots=True)
 class PipelineLabel(_Input):
@@ -630,6 +658,8 @@ class PipelineLabel(_Input):
             raise _type_error("PipelineLabel.__init__", "name", self.name, "str")
         if not (isinstance(self.value, str)):
             raise _type_error("PipelineLabel.__init__", "value", self.value, "str")
+
+    _graphql_names = (('name', 'name'), ('value', 'value'))
 
 
 @_dataclass(slots=True)
@@ -652,6 +682,8 @@ class PortForward(_Input):
             raise _type_error("PortForward.__init__", "frontend", self.frontend, "int | None")
         if not (self.protocol is None or isinstance(self.protocol, NetworkProtocol)):
             raise _type_error("PortForward.__init__", "protocol", self.protocol, "NetworkProtocol | None")
+
+    _graphql_names = (('backend', 'backend'), ('frontend', 'frontend'), ('protocol', 'protocol'))
 
 
 @_runtime_checkable
@@ -758,6 +790,82 @@ class _NodeClient(_Type):
         _args: list[_Arg] = []
         _ctx = self._select("id", _args)
         return await _ctx.execute(str)
+
+
+@_runtime_checkable
+class SocketServer(_Protocol):
+    """An object whose serve function accepts connections for the lifetime
+    of a socket."""
+
+    def as_socket(self) -> "Socket":
+        """Return a socket that starts this object's serve function on demand."""
+
+    async def serve(self, listener: "SocketListener") -> Void | None:
+        """Serve connections until the engine stops the server."""
+
+
+class _SocketServerClient(_Type):
+    """Concrete client for SocketServer interface."""
+
+    @classmethod
+    def _graphql_name(cls) -> str:
+        return "SocketServer"
+
+    def as_socket(self) -> "Socket":
+        """Return a socket that starts this object's serve function on demand."""
+        _args: list[_Arg] = []
+        _ctx = self._select("asSocket", _args)
+        return Socket(_ctx)
+
+    async def id(self) -> str:
+        """Note
+        ----
+        This is lazily evaluated, no operation is actually run.
+
+        Returns
+        -------
+        str
+            The `ID` scalar type represents a unique identifier, often used to
+            refetch an object or as key for a cache. The ID type appears in a
+            JSON response as a String; however, it is not intended to be
+            human-readable. When expected as an input type, any string (such
+            as `"4"`) or integer (such as `4`) input value will be accepted as
+            an ID.
+
+        Raises
+        ------
+        ExecuteTimeoutError
+            If the time to execute the query exceeds the configured timeout.
+        QueryError
+            If the API returns an error.
+        """
+        _args: list[_Arg] = []
+        _ctx = self._select("id", _args)
+        return await _ctx.execute(str)
+
+    async def serve(self, listener: "SocketListener") -> Void | None:
+        """Serve connections until the engine stops the server.
+
+        Returns
+        -------
+        Void | None
+            The absence of a value.  A Null Void is used as a placeholder for
+            resolvers that do not return anything.
+
+        Raises
+        ------
+        ExecuteTimeoutError
+            If the time to execute the query exceeds the configured timeout.
+        QueryError
+            If the API returns an error.
+        """
+        if not (isinstance(listener, SocketListener)):
+            raise _type_error("SocketServer.serve", "listener", listener, "SocketListener")
+        _args = [
+            _Arg("listener", listener),
+        ]
+        _ctx = self._select("serve", _args)
+        await _ctx.execute()
 
 
 @_runtime_checkable
@@ -1054,6 +1162,9 @@ class Agent(_Type):
         discovers in the trace. Two spawns of an identical composition have
         different handles; a display name is shared freely.
 
+        The handle is a capability: any client of the engine that holds it can
+        address the live agent with the top-level agent(handle:) lookup.
+
         .. caution::
             Experimental: Agent APIs are likely to change.
 
@@ -1103,6 +1214,33 @@ class Agent(_Type):
         _ctx = self._select("id", _args)
         return await _ctx.execute(str)
 
+    async def last_reply(self) -> str:
+        """The text of the model's most recent reply as of the last committed
+        step: what snapshot's lastReply would return.
+
+        Readable from any session that holds the agent, like messages.
+
+        .. caution::
+            Experimental: Agent APIs are likely to change.
+
+        Returns
+        -------
+        str
+            The `String` scalar type represents textual data, represented as
+            UTF-8 character sequences. The String type is most often used by
+            GraphQL to represent free-form human-readable text.
+
+        Raises
+        ------
+        ExecuteTimeoutError
+            If the time to execute the query exceeds the configured timeout.
+        QueryError
+            If the API returns an error.
+        """
+        _args: list[_Arg] = []
+        _ctx = self._select("lastReply", _args)
+        return await _ctx.execute(str)
+
     def message(self, ref: str) -> "AgentMessage":
         """Look up a previously sent message by its ref.
 
@@ -1130,6 +1268,24 @@ class Agent(_Type):
         ]
         _ctx = self._select("message", _args)
         return AgentMessage(_ctx)
+
+    async def messages(self) -> list["LLMMessage"]:
+        """The conversation's message history as of the last committed step, as
+        structured messages: what snapshot's messages would return.
+
+        The seed conversation's messages if the agent never stepped. Unlike
+        snapshot, readable from any session that holds the agent, including
+        one that looked it up with the top-level agent(handle:).
+
+        Not to be confused with message(ref:), which looks up one message sent
+        to the agent's mailbox.
+
+        .. caution::
+            Experimental: Agent APIs are likely to change.
+        """
+        _args: list[_Arg] = []
+        _ctx = self._select("messages", _args)
+        return await _ctx.execute_object_list(LLMMessage)
 
     async def name(self) -> str:
         """Display label for the agent; carries no identity.
@@ -1336,6 +1492,11 @@ class Agent(_Type):
         For an agent restored under a handle, this is the conversation it was
         restored from.
 
+        Only the session that owns the agent may read it: the conversation is
+        bound to that session's resources. Another session can read the
+        agent's current conversation, not its seed, with messages or
+        transcript.
+
         .. caution::
             Experimental: Agent APIs are likely to change.
         """
@@ -1343,7 +1504,7 @@ class Agent(_Type):
         _ctx = self._select("seed", _args)
         return LLM(_ctx)
 
-    async def send(self, message: str, *, reply_to: str | None = '', content: list[LLMContentBlockInput] | None = None,) -> str:
+    async def send(self, message: str, *, reply_to: str | None = '', content: list[LLMContentBlockInput] | None = None,) -> "AgentMessage":
         """Enqueue a message, on the record: it is consumed at a step boundary,
         appends to the agent's history, and steers the running turn or opens a
         new one.
@@ -1378,16 +1539,6 @@ class Agent(_Type):
             inputs are resolved and all content is validated before
             enqueueing. Pass an empty message for media-only sends.
 
-        Returns
-        -------
-        str
-            The `ID` scalar type represents a unique identifier, often used to
-            refetch an object or as key for a cache. The ID type appears in a
-            JSON response as a String; however, it is not intended to be
-            human-readable. When expected as an input type, any string (such
-            as `"4"`) or integer (such as `4`) input value will be accepted as
-            an ID.
-
         Raises
         ------
         ExecuteTimeoutError
@@ -1407,7 +1558,8 @@ class Agent(_Type):
             _Arg("content", [] if content is None else content, []),
         ]
         _ctx = self._select("send", _args)
-        return await _ctx.execute(str)
+        _id = await _ctx.execute(_Scalar)
+        return AgentMessage(_ctx.select_id("AgentMessage", _id))
 
     def snapshot(self) -> "LLM":
         """The conversation as of the last committed step: immutable, branchable,
@@ -1416,6 +1568,10 @@ class Agent(_Type):
         The seed conversation if the agent never stepped.
 
         Branching from it does not affect the agent.
+
+        Only the session that owns the agent may read it: the conversation is
+        bound to that session's resources. From another session, read the
+        conversation's data with messages or transcript instead.
 
         .. caution::
             Experimental: Agent APIs are likely to change.
@@ -1478,6 +1634,47 @@ class Agent(_Type):
         ]
         return await self._ctx.execute_sync(self, "stop", _args)
 
+    def token_usage(self) -> "LLMTokenUsage":
+        """The cumulative token usage of the conversation as of the last
+        committed step, summed across every API call: what snapshot's
+        tokenUsage would return.
+
+        Readable from any session that holds the agent, like messages.
+
+        .. caution::
+            Experimental: Agent APIs are likely to change.
+        """
+        _args: list[_Arg] = []
+        _ctx = self._select("tokenUsage", _args)
+        return LLMTokenUsage(_ctx)
+
+    async def transcript(self) -> str:
+        """The message history as of the last committed step, rendered as a
+        plain-text transcript: what snapshot's transcript would return.
+
+        Readable from any session that holds the agent, like messages.
+
+        .. caution::
+            Experimental: Agent APIs are likely to change.
+
+        Returns
+        -------
+        str
+            The `String` scalar type represents textual data, represented as
+            UTF-8 character sequences. The String type is most often used by
+            GraphQL to represent free-form human-readable text.
+
+        Raises
+        ------
+        ExecuteTimeoutError
+            If the time to execute the query exceeds the configured timeout.
+        QueryError
+            If the API returns an error.
+        """
+        _args: list[_Arg] = []
+        _ctx = self._select("transcript", _args)
+        return await _ctx.execute(str)
+
     async def wait(self) -> _Self:
         """Block until the agent settles: IDLE, FAILED, or STOPPED. Read which
         from state afterwards.
@@ -1530,6 +1727,46 @@ class AgentMessage(_Type):
         _args: list[_Arg] = []
         _ctx = self._select("delivery", _args)
         return await _ctx.execute(AgentMessageDelivery)
+
+    async def edit(self, message: str) -> bool:
+        """Replace the text of a message you sent, keeping its ref, queue
+        position and content blocks.
+
+        Returns true if edited, false if the agent already took the message
+        from its mailbox or discarded it. Edits never enqueue another message.
+        Conversation history and already resolved replies are unchanged.
+
+        Only the original sender can edit pending mail. Non-agent callers
+        share the user identity. Lifecycle events cannot be edited.
+
+        .. caution::
+            Experimental: Agent APIs are likely to change.
+
+        Parameters
+        ----------
+        message:
+            Replacement for the message argument of send. Pass an empty string
+            to clear the text.
+
+        Returns
+        -------
+        bool
+            The `Boolean` scalar type represents `true` or `false`.
+
+        Raises
+        ------
+        ExecuteTimeoutError
+            If the time to execute the query exceeds the configured timeout.
+        QueryError
+            If the API returns an error.
+        """
+        if not (isinstance(message, str)):
+            raise _type_error("AgentMessage.edit", "message", message, "str")
+        _args = [
+            _Arg("message", message),
+        ]
+        _ctx = self._select("edit", _args)
+        return await _ctx.execute(bool)
 
     async def id(self) -> str:
         """A unique identifier for this AgentMessage.
@@ -1660,9 +1897,7 @@ class Artifact(_Type):
         return await _ctx.execute(str)
 
     async def dimension_keys(self) -> list["ArtifactDimensionKey"]:
-        """The module name, collection keys, and full path key in the artifact
-        type dimension.
-        """
+        """The keys that select this row in its matrix."""
         _args: list[_Arg] = []
         _ctx = self._select("dimensionKeys", _args)
         return await _ctx.execute_object_list(ArtifactDimensionKey)
@@ -1780,20 +2015,35 @@ class Artifact(_Type):
         _ctx = self._select("path", _args)
         return await _ctx.execute(list[str])
 
-    async def uri(self, *, absolute: bool | None = False, dimension_keys: bool | None = True, type_assertion: bool | None = False,) -> str:
-        """The artifact's DAG address, such as dag://engine-dev/playground.
+    async def type_name(self) -> str:
+        """The GraphQL type name of the artifact value.
+
+        Returns
+        -------
+        str
+            The `String` scalar type represents textual data, represented as
+            UTF-8 character sequences. The String type is most often used by
+            GraphQL to represent free-form human-readable text.
+
+        Raises
+        ------
+        ExecuteTimeoutError
+            If the time to execute the query exceeds the configured timeout.
+        QueryError
+            If the API returns an error.
+        """
+        _args: list[_Arg] = []
+        _ctx = self._select("typeName", _args)
+        return await _ctx.execute(str)
+
+    async def uri(self, *, absolute: bool | None = False) -> str:
+        """The DAG address of this matrix row, such as
+        dag://#GolangTest.test&golang-test=TestFoo.
 
         Parameters
         ----------
         absolute:
-            Prefix the workspace's Git address and commit:
-            dag://<workspace>@<commit>:<path>. Fails if the artifact has no
-            workspace, or its workspace has no Git address.
-        dimension_keys:
-            Include the dimension keys as a query. Without them, the address
-            is a path selector.
-        type_assertion:
-            Include the artifact type in the scheme: dag+container://.
+            Include the workspace Git address and commit.
 
         Returns
         -------
@@ -1811,14 +2061,8 @@ class Artifact(_Type):
         """
         if not (absolute is None or isinstance(absolute, bool)):
             raise _type_error("Artifact.uri", "absolute", absolute, "bool | None")
-        if not (dimension_keys is None or isinstance(dimension_keys, bool)):
-            raise _type_error("Artifact.uri", "dimension_keys", dimension_keys, "bool | None")
-        if not (type_assertion is None or isinstance(type_assertion, bool)):
-            raise _type_error("Artifact.uri", "type_assertion", type_assertion, "bool | None")
         _args = [
             _Arg("absolute", absolute, False),
-            _Arg("dimensionKeys", dimension_keys, True),
-            _Arg("typeAssertion", type_assertion, False),
         ]
         _ctx = self._select("uri", _args)
         return await _ctx.execute(str)
@@ -1901,8 +2145,7 @@ class ArtifactDimension(_Type):
         return await _ctx.execute(str)
 
     async def identifier(self) -> str:
-        """Stable identifier: collection schema path, type:TypeName for an
-        artifact type, or module.
+        """The identifier of this matrix dimension.
 
         Returns
         -------
@@ -2117,12 +2360,34 @@ class ArtifactDimensionKey(_Type):
         return await _ctx.execute(str)
 
 
-class ArtifactPath(_Type):
-    """A schema path and its dimensions. The path can exist even when its
-    collections have no runtime items."""
+class ArtifactMatrix(_Type):
+    """Artifacts from the same field of a collection item or module."""
+
+    async def count(self) -> int:
+        """The exact number of selected artifacts in this matrix. Resolves
+        collection keys.
+
+        Returns
+        -------
+        int
+            The `Int` scalar type represents non-fractional signed whole
+            numeric values. Int can represent values between -(2^31) and 2^31
+            - 1.
+
+        Raises
+        ------
+        ExecuteTimeoutError
+            If the time to execute the query exceeds the configured timeout.
+        QueryError
+            If the API returns an error.
+        """
+        _args: list[_Arg] = []
+        _ctx = self._select("count", _args)
+        return await _ctx.execute(int)
 
     async def description(self) -> str:
-        """The description of the field at this path.
+        """The shared description of the selected schema fields, or an empty
+        string if their descriptions differ.
 
         Returns
         -------
@@ -2143,7 +2408,8 @@ class ArtifactPath(_Type):
         return await _ctx.execute(str)
 
     async def dimensions(self) -> list[str]:
-        """The dimension identifiers required by this path.
+        """The sorted dimension identifiers for this matrix, including dimensions
+        of empty collections.
 
         Returns
         -------
@@ -2164,7 +2430,7 @@ class ArtifactPath(_Type):
         return await _ctx.execute(list[str])
 
     async def id(self) -> str:
-        """A unique identifier for this ArtifactPath.
+        """A unique identifier for this ArtifactMatrix.
 
         Note
         ----
@@ -2191,8 +2457,8 @@ class ArtifactPath(_Type):
         _ctx = self._select("id", _args)
         return await _ctx.execute(str)
 
-    async def load_error(self) -> str:
-        """A module load failure for this path, or an empty string.
+    async def name(self) -> str:
+        """The full matrix name.
 
         Returns
         -------
@@ -2209,49 +2475,7 @@ class ArtifactPath(_Type):
             If the API returns an error.
         """
         _args: list[_Arg] = []
-        _ctx = self._select("loadError", _args)
-        return await _ctx.execute(str)
-
-    async def module_name(self) -> str:
-        """The installed module name.
-
-        Returns
-        -------
-        str
-            The `String` scalar type represents textual data, represented as
-            UTF-8 character sequences. The String type is most often used by
-            GraphQL to represent free-form human-readable text.
-
-        Raises
-        ------
-        ExecuteTimeoutError
-            If the time to execute the query exceeds the configured timeout.
-        QueryError
-            If the API returns an error.
-        """
-        _args: list[_Arg] = []
-        _ctx = self._select("moduleName", _args)
-        return await _ctx.execute(str)
-
-    async def uri(self) -> str:
-        """The DAG address of this path, without dimension keys.
-
-        Returns
-        -------
-        str
-            The `String` scalar type represents textual data, represented as
-            UTF-8 character sequences. The String type is most often used by
-            GraphQL to represent free-form human-readable text.
-
-        Raises
-        ------
-        ExecuteTimeoutError
-            If the time to execute the query exceeds the configured timeout.
-        QueryError
-            If the API returns an error.
-        """
-        _args: list[_Arg] = []
-        _ctx = self._select("uri", _args)
+        _ctx = self._select("name", _args)
         return await _ctx.execute(str)
 
 
@@ -2324,19 +2548,6 @@ class Artifacts(_Type):
         _ctx = self._select("dimensionDefinitions", _args)
         return await _ctx.execute_object_list(ArtifactDimension)
 
-    async def dimension_items(self, dimension: str) -> list[Artifact]:
-        """List collection items represented in this selection for the given
-        dimension. Preserve parent keys and remove duplicate item addresses.
-        Does not evaluate item values.
-        """
-        if not (isinstance(dimension, str)):
-            raise _type_error("Artifacts.dimension_items", "dimension", dimension, "str")
-        _args = [
-            _Arg("dimension", dimension),
-        ]
-        _ctx = self._select("dimensionItems", _args)
-        return await _ctx.execute_object_list(Artifact)
-
     async def dimension_keys(self, dimension: str) -> list[str]:
         """List keys represented in this selection for the given dimension,
         sorted with no duplicates.
@@ -2363,9 +2574,13 @@ class Artifacts(_Type):
         _ctx = self._select("dimensionKeys", _args)
         return await _ctx.execute(list[str])
 
-    async def dimensions(self) -> list[str]:
-        """List dimension identifiers represented in this selection, sorted with
-        no duplicates.
+    async def dimensions(self, *, all: bool | None = False) -> list[str]:
+        """List the dimensions of the selected matrix rows.
+
+        Parameters
+        ----------
+        all:
+            Include dimensions of selected matrices with no rows.
 
         Returns
         -------
@@ -2381,7 +2596,11 @@ class Artifacts(_Type):
         QueryError
             If the API returns an error.
         """
-        _args: list[_Arg] = []
+        if not (all is None or isinstance(all, bool)):
+            raise _type_error("Artifacts.dimensions", "all", all, "bool | None")
+        _args = [
+            _Arg("all", all, False),
+        ]
         _ctx = self._select("dimensions", _args)
         return await _ctx.execute(list[str])
 
@@ -2401,12 +2620,22 @@ class Artifacts(_Type):
         _ctx = self._select("filterDimensionKeys", _args)
         return Artifacts(_ctx)
 
-    def filter_dimensions(self, dimensions: list[str]) -> _Self:
-        """Keep artifacts selected through any listed dimension."""
+    def filter_dimensions(self, dimensions: list[str], *, exclude: bool | None = False,) -> _Self:
+        """Keep artifacts selected through any listed dimension.
+
+        Parameters
+        ----------
+        dimensions:
+        exclude:
+            Remove artifacts with any listed dimension.
+        """
         if not (isinstance(dimensions, list) and all(isinstance(_v0, str) for _v0 in dimensions)):
             raise _type_error("Artifacts.filter_dimensions", "dimensions", dimensions, "list[str]")
+        if not (exclude is None or isinstance(exclude, bool)):
+            raise _type_error("Artifacts.filter_dimensions", "exclude", exclude, "bool | None")
         _args = [
             _Arg("dimensions", dimensions),
+            _Arg("exclude", exclude, False),
         ]
         _ctx = self._select("filterDimensions", _args)
         return Artifacts(_ctx)
@@ -2517,20 +2746,12 @@ class Artifacts(_Type):
         return Artifacts(_ctx)
 
     def filter_uri(self, uri: str) -> _Self:
-        """Apply a DAG address as one filter: the chain of path, type, and
-        dimension-key filters it encodes.
-
-        The scheme is optional. The path may be a pattern; an empty path
-        selects all artifacts.
-
-        A module that failed to load keeps its load failure when the module
-        could hold what the address selects, as with every filter (see
-        Artifacts).
+        """Select artifacts by matrix, field path, type, and dimension keys.
 
         Parameters
         ----------
         uri:
-            A DAG address: [dag[+<type>]://][<path>][?<dimension>=<key>&...]
+            A matrix link or a path selector.
         """
         if not (isinstance(uri, str)):
             raise _type_error("Artifacts.filter_uri", "uri", uri, "str")
@@ -2576,6 +2797,15 @@ class Artifacts(_Type):
         _ctx = self._select("items", _args)
         return await _ctx.execute_object_list(Artifact)
 
+    async def matrices(self) -> list[ArtifactMatrix]:
+        """List matrices from the selected schema, including empty collections,
+        without resolving collection keys. Module load failures have no
+        matrix.
+        """
+        _args: list[_Arg] = []
+        _ctx = self._select("matrices", _args)
+        return await _ctx.execute_object_list(ArtifactMatrix)
+
     async def modules(self) -> list["Module"]:
         """List the modules represented in this selection without evaluating
         artifact values.
@@ -2585,41 +2815,12 @@ class Artifacts(_Type):
         return await _ctx.execute_object_list(Module)
 
     def one(self) -> Artifact:
-        """Require exactly one artifact; fail if there are zero or multiple
-        matches. Several matches are listed, one address per line.
+        """Require exactly one artifact from the selected items snapshot; fail if
+        there are zero or multiple matches.
         """
         _args: list[_Arg] = []
         _ctx = self._select("one", _args)
         return Artifact(_ctx)
-
-    async def path_definitions(self, *, absolute: bool | None = False, type_assertion: bool | None = False, dimension: str | None = None,) -> list[ArtifactPath]:
-        """List selected schema paths, including empty collections. Does not read
-        runtime values. Applies type keys and collection presence; collection
-        key values require items.
-
-        Parameters
-        ----------
-        absolute:
-            Prefix each address with the workspace's Git address and commit.
-        type_assertion:
-            Include the artifact type in each address scheme.
-        dimension:
-            Project paths to the items of this collection dimension. Preserve
-            parent dimensions and remove descendant dimensions.
-        """
-        if not (absolute is None or isinstance(absolute, bool)):
-            raise _type_error("Artifacts.path_definitions", "absolute", absolute, "bool | None")
-        if not (type_assertion is None or isinstance(type_assertion, bool)):
-            raise _type_error("Artifacts.path_definitions", "type_assertion", type_assertion, "bool | None")
-        if not (dimension is None or isinstance(dimension, str)):
-            raise _type_error("Artifacts.path_definitions", "dimension", dimension, "str | None")
-        _args = [
-            _Arg("absolute", absolute, False),
-            _Arg("typeAssertion", type_assertion, False),
-            _Arg("dimension", dimension, None),
-        ]
-        _ctx = self._select("pathDefinitions", _args)
-        return await _ctx.execute_object_list(ArtifactPath)
 
     async def types(self) -> list["TypeDef"]:
         """List concrete type definitions represented in this selection, sorted
@@ -3164,7 +3365,7 @@ class Cloud(_Type):
             If the API returns an error.
         """
         _args: list[_Arg] = []
-        _ctx = self._select("traceURL", _args)
+        _ctx = self._select("traceUrl", _args)
         return await _ctx.execute(str)
 
 
@@ -3481,7 +3682,76 @@ class Container(_Type):
         _ctx = self._select("asService", _args)
         return Service(_ctx)
 
-    def as_tarball(self, *, platform_variants: "list[Container] | None" = None, forced_compression: ImageLayerCompression | None = None, media_types: ImageMediaTypes | None = ImageMediaTypes.OCIMediaTypes,) -> "File":
+    def as_stdio_server(self, *, args: list[str] | None = None, use_entrypoint: bool | None = False, disable_dagger_in_dagger: bool | None = False, dagger_in_dagger_new_session: bool | None = False, insecure_root_capabilities: bool | None = False, expand: bool | None = False, no_init: bool | None = False,) -> "ServiceEndpoint":
+        """Turn the container into a stdio server: an endpoint that starts a new
+        process for each connection.
+
+        The connection is the stdin and the stdout of the process. Its stderr
+        goes to the logs.
+
+        When the process exits with an error, the connection is aborted with
+        that error.
+
+        Parameters
+        ----------
+        args:
+            Command to run instead of the container's default command (e.g.,
+            ["node", "mcp-server.js"]).
+            If empty, the container's default command is used.
+        use_entrypoint:
+            If the container has an entrypoint, prepend it to the args.
+        disable_dagger_in_dagger:
+            Disable Dagger API access for the executed command. By default,
+            commands can connect to the current Dagger engine.
+        dagger_in_dagger_new_session:
+            Connect Dagger clients started by the command to the current
+            engine as new sessions, instead of as clients of the current
+            session. Each connection gets its own session, released when that
+            client closes.
+            The command reaches the engine through DAGGER_ENGINE, so SDKs run
+            a Dagger CLI: set _EXPERIMENTAL_DAGGER_CLI_BIN to one in the
+            container, or let the SDK download one.
+            Cannot be combined with "disableDaggerInDagger".
+        insecure_root_capabilities:
+            Execute the command with all root capabilities. This is similar to
+            running a command with "sudo" or executing "docker run" with the "
+            --privileged" flag. Containerization does not provide any security
+            guarantees when using this option. It should only be used when
+            absolutely necessary and only with trusted commands.
+        expand:
+            Replace "${VAR}" or "$VAR" in the args according to the current
+            environment variables defined in the container (e.g. "/$VAR/foo").
+        no_init:
+            If set, skip the automatic init process injected into containers
+            by default.
+        """
+        if not (args is None or (isinstance(args, list) and all(isinstance(_v0, str) for _v0 in args))):
+            raise _type_error("Container.as_stdio_server", "args", args, "list[str] | None")
+        if not (use_entrypoint is None or isinstance(use_entrypoint, bool)):
+            raise _type_error("Container.as_stdio_server", "use_entrypoint", use_entrypoint, "bool | None")
+        if not (disable_dagger_in_dagger is None or isinstance(disable_dagger_in_dagger, bool)):
+            raise _type_error("Container.as_stdio_server", "disable_dagger_in_dagger", disable_dagger_in_dagger, "bool | None")
+        if not (dagger_in_dagger_new_session is None or isinstance(dagger_in_dagger_new_session, bool)):
+            raise _type_error("Container.as_stdio_server", "dagger_in_dagger_new_session", dagger_in_dagger_new_session, "bool | None")
+        if not (insecure_root_capabilities is None or isinstance(insecure_root_capabilities, bool)):
+            raise _type_error("Container.as_stdio_server", "insecure_root_capabilities", insecure_root_capabilities, "bool | None")
+        if not (expand is None or isinstance(expand, bool)):
+            raise _type_error("Container.as_stdio_server", "expand", expand, "bool | None")
+        if not (no_init is None or isinstance(no_init, bool)):
+            raise _type_error("Container.as_stdio_server", "no_init", no_init, "bool | None")
+        _args = [
+            _Arg("args", [] if args is None else args, []),
+            _Arg("useEntrypoint", use_entrypoint, False),
+            _Arg("disableDaggerInDagger", disable_dagger_in_dagger, False),
+            _Arg("daggerInDaggerNewSession", dagger_in_dagger_new_session, False),
+            _Arg("insecureRootCapabilities", insecure_root_capabilities, False),
+            _Arg("expand", expand, False),
+            _Arg("noInit", no_init, False),
+        ]
+        _ctx = self._select("asStdioServer", _args)
+        return ServiceEndpoint(_ctx)
+
+    def as_tarball(self, *, platform_variants: "list[Container] | None" = None, forced_compression: ImageLayerCompression | None = None, media_types: ImageMediaTypes | None = ImageMediaTypes.OCI, source_date_epoch: int | None = None,) -> "File":
         """Package the container state as an OCI image, and return it as a tar
         archive
 
@@ -3503,6 +3773,14 @@ class Container(_Type):
             Defaults to OCI, which is largely compatible with most recent
             container runtimes, but Docker may be needed for older runtimes
             without OCI support.
+        source_date_epoch:
+            Clamp the image's timestamps to this time, so that rebuilding
+            unchanged files produces identical layers.
+            Formatted in seconds following Unix epoch (e.g., 1672531199). File
+            timestamps in every layer and the image's creation times that are
+            later than this are set to it, as with BuildKit's rewrite-
+            timestamp and SOURCE_DATE_EPOCH. Every layer is rewritten, so this
+            costs time on each export.
         """
         if not (platform_variants is None or (isinstance(platform_variants, list) and all(isinstance(_v0, Container) for _v0 in platform_variants))):
             raise _type_error("Container.as_tarball", "platform_variants", platform_variants, "list[Container] | None")
@@ -3510,10 +3788,13 @@ class Container(_Type):
             raise _type_error("Container.as_tarball", "forced_compression", forced_compression, "ImageLayerCompression | None")
         if not (media_types is None or isinstance(media_types, ImageMediaTypes)):
             raise _type_error("Container.as_tarball", "media_types", media_types, "ImageMediaTypes | None")
+        if not (source_date_epoch is None or isinstance(source_date_epoch, int)):
+            raise _type_error("Container.as_tarball", "source_date_epoch", source_date_epoch, "int | None")
         _args = [
             _Arg("platformVariants", [] if platform_variants is None else platform_variants, []),
             _Arg("forcedCompression", forced_compression, None),
-            _Arg("mediaTypes", media_types, ImageMediaTypes.OCIMediaTypes),
+            _Arg("mediaTypes", media_types, ImageMediaTypes.OCI),
+            _Arg("sourceDateEpoch", source_date_epoch, None),
         ]
         _ctx = self._select("asTarball", _args)
         return File(_ctx)
@@ -3563,7 +3844,7 @@ class Container(_Type):
         _ctx = self._select("defaultArgs", _args)
         return await _ctx.execute(list[str])
 
-    def directory(self, path: str, *, expand: bool | None = False,) -> "Directory":
+    def directory(self, path: str, *, expand: bool | None = False, resolve_broken_symlinks: bool | None = False,) -> "Directory":
         """Retrieve a directory from the container's root filesystem
 
         Mounts are included.
@@ -3576,14 +3857,24 @@ class Container(_Type):
             Replace "${VAR}" or "$VAR" in the value of path according to the
             current environment variables defined in the container (e.g.
             "/$VAR/foo").
+        resolve_broken_symlinks:
+            Repair symlinks that directory selection would break. Resolve
+            targets across the root filesystem and directory or file mounts.
+            Preserve working relative links and links that already have no
+            target. Cache, volume, tmpfs, secret, and socket mounts cause an
+            error if selection, a resolved link, or mount target resolution
+            needs their contents.
         """
         if not (isinstance(path, str)):
             raise _type_error("Container.directory", "path", path, "str")
         if not (expand is None or isinstance(expand, bool)):
             raise _type_error("Container.directory", "expand", expand, "bool | None")
+        if not (resolve_broken_symlinks is None or isinstance(resolve_broken_symlinks, bool)):
+            raise _type_error("Container.directory", "resolve_broken_symlinks", resolve_broken_symlinks, "bool | None")
         _args = [
             _Arg("path", path),
             _Arg("expand", expand, False),
+            _Arg("resolveBrokenSymlinks", resolve_broken_symlinks, False),
         ]
         _ctx = self._select("directory", _args)
         return Directory(_ctx)
@@ -3722,22 +4013,22 @@ class Container(_Type):
         _ctx = self._select("exitCode", _args)
         return await _ctx.execute(int)
 
-    def experimental_with_all_gp_us(self) -> _Self:
+    def experimental_with_all_gpus(self) -> _Self:
         """Configures all available GPUs on the host to be accessible to this
         container.
 
         This currently works for Nvidia devices only.
 
         .. deprecated::
-            Use "withGPU" instead.
+            Use "withGpu" instead.
         """
         _warnings.warn(
-            "Method \"experimental_with_all_gp_us\" is deprecated: Use \"withGPU\" instead.",
+            "Method \"experimental_with_all_gpus\" is deprecated: Use \"withGpu\" instead.",
             DeprecationWarning,
             stacklevel=4,
         )                
         _args: list[_Arg] = []
-        _ctx = self._select("experimentalWithAllGPUs", _args)
+        _ctx = self._select("experimentalWithAllGpus", _args)
         return Container(_ctx)
 
     def experimental_with_gpu(self, devices: list[str]) -> _Self:
@@ -3747,7 +4038,7 @@ class Container(_Type):
         This currently works for Nvidia devices only.
 
         .. deprecated::
-            Use "withGPU" instead, which exposes all GPUs available on the
+            Use "withGpu" instead, which exposes all GPUs available on the
             host.
 
         Parameters
@@ -3756,7 +4047,7 @@ class Container(_Type):
             List of devices to be accessible to this container.
         """
         _warnings.warn(
-            "Method \"experimental_with_gpu\" is deprecated: Use \"withGPU\" instead, which exposes all GPUs available on the host.",
+            "Method \"experimental_with_gpu\" is deprecated: Use \"withGpu\" instead, which exposes all GPUs available on the host.",
             DeprecationWarning,
             stacklevel=4,
         )                
@@ -3765,10 +4056,10 @@ class Container(_Type):
         _args = [
             _Arg("devices", devices),
         ]
-        _ctx = self._select("experimentalWithGPU", _args)
+        _ctx = self._select("experimentalWithGpu", _args)
         return Container(_ctx)
 
-    async def export(self, path: str, *, platform_variants: "list[Container] | None" = None, forced_compression: ImageLayerCompression | None = None, media_types: ImageMediaTypes | None = ImageMediaTypes.OCIMediaTypes, expand: bool | None = False,) -> str:
+    async def export(self, path: str, *, platform_variants: "list[Container] | None" = None, forced_compression: ImageLayerCompression | None = None, media_types: ImageMediaTypes | None = ImageMediaTypes.OCI, expand: bool | None = False, source_date_epoch: int | None = None,) -> str:
         """Writes the container as an OCI tarball to the destination file path on
         the host.
 
@@ -3799,6 +4090,14 @@ class Container(_Type):
             Replace "${VAR}" or "$VAR" in the value of path according to the
             current environment variables defined in the container (e.g.
             "/$VAR/foo").
+        source_date_epoch:
+            Clamp the image's timestamps to this time, so that rebuilding
+            unchanged files produces identical layers.
+            Formatted in seconds following Unix epoch (e.g., 1672531199). File
+            timestamps in every layer and the image's creation times that are
+            later than this are set to it, as with BuildKit's rewrite-
+            timestamp and SOURCE_DATE_EPOCH. Every layer is rewritten, so this
+            costs time on each export.
 
         Returns
         -------
@@ -3824,17 +4123,20 @@ class Container(_Type):
             raise _type_error("Container.export", "media_types", media_types, "ImageMediaTypes | None")
         if not (expand is None or isinstance(expand, bool)):
             raise _type_error("Container.export", "expand", expand, "bool | None")
+        if not (source_date_epoch is None or isinstance(source_date_epoch, int)):
+            raise _type_error("Container.export", "source_date_epoch", source_date_epoch, "int | None")
         _args = [
             _Arg("path", path),
             _Arg("platformVariants", [] if platform_variants is None else platform_variants, []),
             _Arg("forcedCompression", forced_compression, None),
-            _Arg("mediaTypes", media_types, ImageMediaTypes.OCIMediaTypes),
+            _Arg("mediaTypes", media_types, ImageMediaTypes.OCI),
             _Arg("expand", expand, False),
+            _Arg("sourceDateEpoch", source_date_epoch, None),
         ]
         _ctx = self._select("export", _args)
         return await _ctx.execute(str)
 
-    async def export_image(self, name: str, *, platform_variants: "list[Container] | None" = None, forced_compression: ImageLayerCompression | None = None, media_types: ImageMediaTypes | None = ImageMediaTypes.OCIMediaTypes,) -> Void:
+    async def export_image(self, name: str, *, platform_variants: "list[Container] | None" = None, forced_compression: ImageLayerCompression | None = None, media_types: ImageMediaTypes | None = ImageMediaTypes.OCI, source_date_epoch: int | None = None,) -> Void:
         """Exports the container as an image to the host's container image store.
 
         Parameters
@@ -3857,6 +4159,14 @@ class Container(_Type):
             Defaults to OCI, which is largely compatible with most recent
             container runtimes, but Docker may be needed for older runtimes
             without OCI support.
+        source_date_epoch:
+            Clamp the image's timestamps to this time, so that rebuilding
+            unchanged files produces identical layers.
+            Formatted in seconds following Unix epoch (e.g., 1672531199). File
+            timestamps in every layer and the image's creation times that are
+            later than this are set to it, as with BuildKit's rewrite-
+            timestamp and SOURCE_DATE_EPOCH. Every layer is rewritten, so this
+            costs time on each export.
 
         Returns
         -------
@@ -3879,11 +4189,14 @@ class Container(_Type):
             raise _type_error("Container.export_image", "forced_compression", forced_compression, "ImageLayerCompression | None")
         if not (media_types is None or isinstance(media_types, ImageMediaTypes)):
             raise _type_error("Container.export_image", "media_types", media_types, "ImageMediaTypes | None")
+        if not (source_date_epoch is None or isinstance(source_date_epoch, int)):
+            raise _type_error("Container.export_image", "source_date_epoch", source_date_epoch, "int | None")
         _args = [
             _Arg("name", name),
             _Arg("platformVariants", [] if platform_variants is None else platform_variants, []),
             _Arg("forcedCompression", forced_compression, None),
-            _Arg("mediaTypes", media_types, ImageMediaTypes.OCIMediaTypes),
+            _Arg("mediaTypes", media_types, ImageMediaTypes.OCI),
+            _Arg("sourceDateEpoch", source_date_epoch, None),
         ]
         _ctx = self._select("exportImage", _args)
         await _ctx.execute()
@@ -3923,7 +4236,7 @@ class Container(_Type):
         _ctx = self._select("file", _args)
         return File(_ctx)
 
-    def from_(self, address: str, *, version: str | None = '', registry_service: "Service | None" = None, protocol: RegistryProtocol | None = None, insecure_skip_tls_verify: bool | None = False, no_lock: bool | None = False,) -> _Self:
+    def from_(self, address: str, *, version: str | None = '', registry_service: "Service | None" = None, protocol: RegistryProtocol | None = None, insecure_skip_tls_verify: bool | None = False, no_lock: bool | None = False, registry_auth_provider: "ContainerRegistryAuthProvider | None" = None,) -> _Self:
         """Download a container image, and apply it to the container state. All
         previous state will be lost.
 
@@ -3949,6 +4262,9 @@ class Container(_Type):
             certificate.
         no_lock:
             Ignore the workspace lockfile for this lookup.
+        registry_auth_provider:
+            Use this provider exclusively for registry authentication during
+            this operation.
         """
         if not (isinstance(address, str)):
             raise _type_error("Container.from_", "address", address, "str")
@@ -3962,13 +4278,16 @@ class Container(_Type):
             raise _type_error("Container.from_", "insecure_skip_tls_verify", insecure_skip_tls_verify, "bool | None")
         if not (no_lock is None or isinstance(no_lock, bool)):
             raise _type_error("Container.from_", "no_lock", no_lock, "bool | None")
+        if not (registry_auth_provider is None or isinstance(registry_auth_provider, ContainerRegistryAuthProvider)):
+            raise _type_error("Container.from_", "registry_auth_provider", registry_auth_provider, "ContainerRegistryAuthProvider | None")
         _args = [
             _Arg("address", address),
             _Arg("version", version, ''),
             _Arg("registryService", registry_service, None),
             _Arg("protocol", protocol, None),
-            _Arg("insecureSkipTLSVerify", insecure_skip_tls_verify, False),
+            _Arg("insecureSkipTlsVerify", insecure_skip_tls_verify, False),
             _Arg("noLock", no_lock, False),
+            _Arg("registryAuthProvider", registry_auth_provider, None),
         ]
         _ctx = self._select("from", _args)
         return Container(_ctx)
@@ -4002,8 +4321,16 @@ class Container(_Type):
         return await _ctx.execute(str)
 
     async def image_ref(self) -> str:
-        """The unique image reference which can only be retrieved immediately
-        after the 'Container.From' call.
+        """The reference of the image this container was created from, pinned by
+        digest (e.g., "docker.io/library/alpine:3.20@sha256:..."). Can only be
+        retrieved immediately after the 'Container.From' call.
+
+        References that resolve to the same image share one cached result, so
+        the repository and tag may be those of any such reference. The digest
+        always identifies this image.
+
+        After 'Container.import' with a tag, it returns that tag instead,
+        without a digest.
 
         Returns
         -------
@@ -4082,7 +4409,7 @@ class Container(_Type):
         _ctx = self._select("labels", _args)
         return await _ctx.execute_object_list(Label)
 
-    def layer(self, id: str, *, forced_compression: ImageLayerCompression | None = None, media_types: ImageMediaTypes | None = ImageMediaTypes.OCIMediaTypes,) -> "File":
+    def layer(self, id: str, *, forced_compression: ImageLayerCompression | None = None, media_types: ImageMediaTypes | None = ImageMediaTypes.OCI,) -> "File":
         """Returns the image layer or configuration blob with the given digest as
         a File.
 
@@ -4111,12 +4438,12 @@ class Container(_Type):
         _args = [
             _Arg("id", id),
             _Arg("forcedCompression", forced_compression, None),
-            _Arg("mediaTypes", media_types, ImageMediaTypes.OCIMediaTypes),
+            _Arg("mediaTypes", media_types, ImageMediaTypes.OCI),
         ]
         _ctx = self._select("layer", _args)
         return File(_ctx)
 
-    def manifest(self, *, forced_compression: ImageLayerCompression | None = None, media_types: ImageMediaTypes | None = ImageMediaTypes.OCIMediaTypes,) -> "File":
+    def manifest(self, *, forced_compression: ImageLayerCompression | None = None, media_types: ImageMediaTypes | None = ImageMediaTypes.OCI,) -> "File":
         """Computes and returns the manifest for this container as a File.
 
         Parameters
@@ -4138,7 +4465,7 @@ class Container(_Type):
             raise _type_error("Container.manifest", "media_types", media_types, "ImageMediaTypes | None")
         _args = [
             _Arg("forcedCompression", forced_compression, None),
-            _Arg("mediaTypes", media_types, ImageMediaTypes.OCIMediaTypes),
+            _Arg("mediaTypes", media_types, ImageMediaTypes.OCI),
         ]
         _ctx = self._select("manifest", _args)
         return File(_ctx)
@@ -4185,7 +4512,7 @@ class Container(_Type):
         _ctx = self._select("platform", _args)
         return await _ctx.execute(Platform)
 
-    async def publish(self, address: str, *, platform_variants: "list[Container] | None" = None, forced_compression: ImageLayerCompression | None = None, media_types: ImageMediaTypes | None = ImageMediaTypes.OCIMediaTypes, registry_service: "Service | None" = None, protocol: RegistryProtocol | None = None, insecure_skip_tls_verify: bool | None = False,) -> str:
+    async def publish(self, address: str, *, platform_variants: "list[Container] | None" = None, forced_compression: ImageLayerCompression | None = None, media_types: ImageMediaTypes | None = ImageMediaTypes.OCI, registry_service: "Service | None" = None, protocol: RegistryProtocol | None = None, insecure_skip_tls_verify: bool | None = False, source_date_epoch: int | None = None, registry_auth_provider: "ContainerRegistryAuthProvider | None" = None,) -> str:
         """Package the container state as an OCI image, and publish it to a
         registry
 
@@ -4223,6 +4550,17 @@ class Container(_Type):
         insecure_skip_tls_verify:
             Allow HTTPS registry communication without verifying the server
             certificate.
+        source_date_epoch:
+            Clamp the image's timestamps to this time, so that rebuilding
+            unchanged files produces identical layers.
+            Formatted in seconds following Unix epoch (e.g., 1672531199). File
+            timestamps in every layer and the image's creation times that are
+            later than this are set to it, as with BuildKit's rewrite-
+            timestamp and SOURCE_DATE_EPOCH. Every layer is rewritten, so this
+            costs time on each export.
+        registry_auth_provider:
+            Use this provider exclusively for registry authentication during
+            this operation.
 
         Returns
         -------
@@ -4252,14 +4590,20 @@ class Container(_Type):
             raise _type_error("Container.publish", "protocol", protocol, "RegistryProtocol | None")
         if not (insecure_skip_tls_verify is None or isinstance(insecure_skip_tls_verify, bool)):
             raise _type_error("Container.publish", "insecure_skip_tls_verify", insecure_skip_tls_verify, "bool | None")
+        if not (source_date_epoch is None or isinstance(source_date_epoch, int)):
+            raise _type_error("Container.publish", "source_date_epoch", source_date_epoch, "int | None")
+        if not (registry_auth_provider is None or isinstance(registry_auth_provider, ContainerRegistryAuthProvider)):
+            raise _type_error("Container.publish", "registry_auth_provider", registry_auth_provider, "ContainerRegistryAuthProvider | None")
         _args = [
             _Arg("address", address),
             _Arg("platformVariants", [] if platform_variants is None else platform_variants, []),
             _Arg("forcedCompression", forced_compression, None),
-            _Arg("mediaTypes", media_types, ImageMediaTypes.OCIMediaTypes),
+            _Arg("mediaTypes", media_types, ImageMediaTypes.OCI),
             _Arg("registryService", registry_service, None),
             _Arg("protocol", protocol, None),
-            _Arg("insecureSkipTLSVerify", insecure_skip_tls_verify, False),
+            _Arg("insecureSkipTlsVerify", insecure_skip_tls_verify, False),
+            _Arg("sourceDateEpoch", source_date_epoch, None),
+            _Arg("registryAuthProvider", registry_auth_provider, None),
         ]
         _ctx = self._select("publish", _args)
         return await _ctx.execute(str)
@@ -4414,7 +4758,7 @@ class Container(_Type):
         _ctx = self._select("terminal", _args)
         return Container(_ctx)
 
-    async def up(self, *, random: bool | None = False, ports: list[PortForward] | None = None, args: list[str] | None = None, use_entrypoint: bool | None = False, disable_dagger_in_dagger: bool | None = False, experimental_privileged_nesting: bool | None = False, dagger_in_dagger_new_session: bool | None = False, insecure_root_capabilities: bool | None = False, expand: bool | None = False, no_init: bool | None = False,) -> Void | None:
+    async def up(self, *, random: bool | None = False, ports: list[PortForward] | None = None, args: list[str] | None = None, use_entrypoint: bool | None = False, disable_dagger_in_dagger: bool | None = False, experimental_privileged_nesting: bool | None = False, dagger_in_dagger_new_session: bool | None = False, insecure_root_capabilities: bool | None = False, expand: bool | None = False, no_init: bool | None = False, all_interfaces: bool | None = False,) -> Void | None:
         """Starts a Service and creates a tunnel that forwards traffic from the
         caller's network to that service.
 
@@ -4464,6 +4808,9 @@ class Container(_Type):
             This should only be used if the user requires that their exec
             process be the pid 1 process in the container. Otherwise it may
             result in unexpected behavior.
+        all_interfaces:
+            Listen on all host interfaces (0.0.0.0). Other machines can then
+            connect to the forwarded ports.
 
         Returns
         -------
@@ -4498,6 +4845,8 @@ class Container(_Type):
             raise _type_error("Container.up", "expand", expand, "bool | None")
         if not (no_init is None or isinstance(no_init, bool)):
             raise _type_error("Container.up", "no_init", no_init, "bool | None")
+        if not (all_interfaces is None or isinstance(all_interfaces, bool)):
+            raise _type_error("Container.up", "all_interfaces", all_interfaces, "bool | None")
         _args = [
             _Arg("random", random, False),
             _Arg("ports", [] if ports is None else ports, []),
@@ -4509,6 +4858,7 @@ class Container(_Type):
             _Arg("insecureRootCapabilities", insecure_root_capabilities, False),
             _Arg("expand", expand, False),
             _Arg("noInit", no_init, False),
+            _Arg("allInterfaces", all_interfaces, False),
         ]
         _ctx = self._select("up", _args)
         await _ctx.execute()
@@ -4818,7 +5168,7 @@ class Container(_Type):
         _ctx = self._select("withError", _args)
         return Container(_ctx)
 
-    def with_exec(self, args: list[str], *, use_entrypoint: bool | None = False, stdin: str | None = '', redirect_stdin: str | None = '', redirect_stdout: str | None = '', redirect_stderr: str | None = '', expect: ReturnType | None = ReturnType.SUCCESS, disable_dagger_in_dagger: bool | None = False, experimental_privileged_nesting: bool | None = False, dagger_in_dagger_new_session: bool | None = False, insecure_root_capabilities: bool | None = False, expand: bool | None = False, no_init: bool | None = False,) -> _Self:
+    def with_exec(self, args: list[str], *, use_entrypoint: bool | None = False, stdin: str | None = '', redirect_stdin: str | None = '', redirect_stdout: str | None = '', redirect_stderr: str | None = '', expect: ReturnType | None = ReturnType.SUCCESS, disable_dagger_in_dagger: bool | None = False, experimental_privileged_nesting: bool | None = False, dagger_in_dagger_new_session: bool | None = False, insecure_root_capabilities: bool | None = False, expand: bool | None = False, no_init: bool | None = False, transparent_huge_pages: bool | None = False,) -> _Self:
         """Execute a command in the container, and return a new snapshot of the
         container state after execution.
 
@@ -4878,6 +5228,22 @@ class Container(_Type):
             Only use this if you specifically need the command to be pid 1 in
             the container. Otherwise it may result in unexpected behavior. If
             you're not sure, you don't need this.
+        transparent_huge_pages:
+            Let the command, and the processes it starts, use the Linux
+            kernel's transparent huge pages. Large-memory programs such as
+            compilers can run faster with them, at some cost in memory.
+            Without this, a command gets huge pages only for memory its own
+            program asks huge pages for, as on a host set to "madvise". That
+            only matters on hosts with Linux 6.18 or later whose transparent
+            huge pages are set to "always"
+            (/sys/kernel/mm/transparent_hugepage/enabled, or a size under
+            /sys/kernel/mm/transparent_hugepage/hugepages-*). With the usual
+            default settings, this changes nothing. On older kernels, commands
+            get what the host's settings give them, whether they set this or
+            not.
+            It isn't part of the exec's cache key: an exec that differs from a
+            cached one only in this setting reuses the cached result,
+            whichever setting produced it.
         """
         if not (isinstance(args, list) and all(isinstance(_v0, str) for _v0 in args)):
             raise _type_error("Container.with_exec", "args", args, "list[str]")
@@ -4905,6 +5271,8 @@ class Container(_Type):
             raise _type_error("Container.with_exec", "expand", expand, "bool | None")
         if not (no_init is None or isinstance(no_init, bool)):
             raise _type_error("Container.with_exec", "no_init", no_init, "bool | None")
+        if not (transparent_huge_pages is None or isinstance(transparent_huge_pages, bool)):
+            raise _type_error("Container.with_exec", "transparent_huge_pages", transparent_huge_pages, "bool | None")
         _args = [
             _Arg("args", args),
             _Arg("useEntrypoint", use_entrypoint, False),
@@ -4919,11 +5287,12 @@ class Container(_Type):
             _Arg("insecureRootCapabilities", insecure_root_capabilities, False),
             _Arg("expand", expand, False),
             _Arg("noInit", no_init, False),
+            _Arg("transparentHugePages", transparent_huge_pages, False),
         ]
         _ctx = self._select("withExec", _args)
         return Container(_ctx)
 
-    def with_exposed_port(self, port: int, *, protocol: NetworkProtocol | None = NetworkProtocol.TCP, description: str | None = None, experimental_skip_healthcheck: bool | None = False,) -> _Self:
+    def with_exposed_port(self, port: int, *, protocol: NetworkProtocol | None = NetworkProtocol.TCP, description: str | None = None, experimental_skip_healthcheck: bool | None = False, name: str | None = None,) -> _Self:
         """Expose a network port. Like EXPOSE in Dockerfile (but with healthcheck
         support)
 
@@ -4943,6 +5312,9 @@ class Container(_Type):
             Port description. Example: "payment API endpoint"
         experimental_skip_healthcheck:
             Skip the health check when run as a service.
+        name:
+            The endpoint name when the container runs as a service. Defaults
+            to the protocol and port number, for example "tcp-80".
         """
         if not (isinstance(port, int)):
             raise _type_error("Container.with_exposed_port", "port", port, "int")
@@ -4952,13 +5324,39 @@ class Container(_Type):
             raise _type_error("Container.with_exposed_port", "description", description, "str | None")
         if not (experimental_skip_healthcheck is None or isinstance(experimental_skip_healthcheck, bool)):
             raise _type_error("Container.with_exposed_port", "experimental_skip_healthcheck", experimental_skip_healthcheck, "bool | None")
+        if not (name is None or isinstance(name, str)):
+            raise _type_error("Container.with_exposed_port", "name", name, "str | None")
         _args = [
             _Arg("port", port),
             _Arg("protocol", protocol, NetworkProtocol.TCP),
             _Arg("description", description, None),
             _Arg("experimentalSkipHealthcheck", experimental_skip_healthcheck, False),
+            _Arg("name", name, None),
         ]
         _ctx = self._select("withExposedPort", _args)
+        return Container(_ctx)
+
+    def with_exposed_unix_socket(self, path: str) -> _Self:
+        """Expose a unix socket when the container runs as a service. An OCI
+        label keeps it, so that a published image keeps it.
+
+        The service gets an endpoint for it, named for its file name without
+        extension: "/run/docker.sock" is "docker".
+
+        The service is ready only when the socket accepts connections.
+
+        Parameters
+        ----------
+        path:
+            Absolute path of the socket in the container. Example:
+            "/run/docker.sock"
+        """
+        if not (isinstance(path, str)):
+            raise _type_error("Container.with_exposed_unix_socket", "path", path, "str")
+        _args = [
+            _Arg("path", path),
+        ]
+        _ctx = self._select("withExposedUnixSocket", _args)
         return Container(_ctx)
 
     def with_file(self, path: str, source: "File", *, permissions: int | None = None, owner: str | None = '', inherit_owner: bool | None = False, expand: bool | None = False,) -> _Self:
@@ -5062,7 +5460,7 @@ class Container(_Type):
         to run with GPU support enabled.
         """
         _args: list[_Arg] = []
-        _ctx = self._select("withGPU", _args)
+        _ctx = self._select("withGpu", _args)
         return Container(_ctx)
 
     def with_label(self, name: str, value: str) -> _Self:
@@ -5315,7 +5713,7 @@ class Container(_Type):
         _ctx = self._select("withMountedSecret", _args)
         return Container(_ctx)
 
-    def with_mounted_temp(self, path: str, *, size: int | None = None, expand: bool | None = False,) -> _Self:
+    def with_mounted_temp(self, path: str, *, size: int | None = None, expand: bool | None = False, disk: bool | None = False,) -> _Self:
         """Retrieves this container plus a temporary directory mounted at the
         given path. Any writes will be ephemeral to a single withExec call;
         they will not be persisted to subsequent withExecs.
@@ -5330,6 +5728,11 @@ class Container(_Type):
             Replace "${VAR}" or "$VAR" in the value of path according to the
             current environment variables defined in the container (e.g.
             "/$VAR/foo").
+        disk:
+            Keep the temporary directory on the engine's disk instead of in
+            memory, for contents too large for memory. Each process gets an
+            empty directory of its own, removed once the process ends. It
+            can't be combined with size.
         """
         if not (isinstance(path, str)):
             raise _type_error("Container.with_mounted_temp", "path", path, "str")
@@ -5337,10 +5740,13 @@ class Container(_Type):
             raise _type_error("Container.with_mounted_temp", "size", size, "int | None")
         if not (expand is None or isinstance(expand, bool)):
             raise _type_error("Container.with_mounted_temp", "expand", expand, "bool | None")
+        if not (disk is None or isinstance(disk, bool)):
+            raise _type_error("Container.with_mounted_temp", "disk", disk, "bool | None")
         _args = [
             _Arg("path", path),
             _Arg("size", size, None),
             _Arg("expand", expand, False),
+            _Arg("disk", disk, False),
         ]
         _ctx = self._select("withMountedTemp", _args)
         return Container(_ctx)
@@ -5561,6 +5967,39 @@ class Container(_Type):
             _Arg("service", service),
         ]
         _ctx = self._select("withServiceBinding", _args)
+        return Container(_ctx)
+
+    def with_service_endpoint_variable(self, name: str, alias: str, endpoint: str, *, scheme: str | None = '',) -> _Self:
+        """Set an environment variable to the URL of an endpoint of a bound
+        service, for example "http://http.api:8080".
+
+        Parameters
+        ----------
+        name:
+            The name of the environment variable.
+        alias:
+            The alias of the service binding.
+        endpoint:
+            The name of the endpoint.
+        scheme:
+            The URL scheme. Default: the appProtocol of the endpoint. With no
+            scheme, the value is "host:port".
+        """
+        if not (isinstance(name, str)):
+            raise _type_error("Container.with_service_endpoint_variable", "name", name, "str")
+        if not (isinstance(alias, str)):
+            raise _type_error("Container.with_service_endpoint_variable", "alias", alias, "str")
+        if not (isinstance(endpoint, str)):
+            raise _type_error("Container.with_service_endpoint_variable", "endpoint", endpoint, "str")
+        if not (scheme is None or isinstance(scheme, str)):
+            raise _type_error("Container.with_service_endpoint_variable", "scheme", scheme, "str | None")
+        _args = [
+            _Arg("name", name),
+            _Arg("alias", alias),
+            _Arg("endpoint", endpoint),
+            _Arg("scheme", scheme, ''),
+        ]
+        _ctx = self._select("withServiceEndpointVariable", _args)
         return Container(_ctx)
 
     def with_shell(self, interactive: list[str], *, batch: list[str] | None = None, disable_dagger_in_dagger: bool | None = False, experimental_privileged_nesting: bool | None = False, insecure_root_capabilities: bool | None = False,) -> _Self:
@@ -5846,6 +6285,22 @@ class Container(_Type):
         _ctx = self._select("withoutExposedPort", _args)
         return Container(_ctx)
 
+    def without_exposed_unix_socket(self, path: str) -> _Self:
+        """Unexpose a previously exposed unix socket.
+
+        Parameters
+        ----------
+        path:
+            Absolute path of the socket to unexpose.
+        """
+        if not (isinstance(path, str)):
+            raise _type_error("Container.without_exposed_unix_socket", "path", path, "str")
+        _args = [
+            _Arg("path", path),
+        ]
+        _ctx = self._select("withoutExposedUnixSocket", _args)
+        return Container(_ctx)
+
     def without_file(self, path: str, *, expand: bool | None = False,) -> _Self:
         """Retrieves this container with the file at the given path removed.
 
@@ -6058,6 +6513,38 @@ class Container(_Type):
 
 
 
+class ContainerRegistryAuthProvider(_Type):
+    """A server that supplies credentials for container registries."""
+
+    async def id(self) -> str:
+        """A unique identifier for this ContainerRegistryAuthProvider.
+
+        Note
+        ----
+        This is lazily evaluated, no operation is actually run.
+
+        Returns
+        -------
+        str
+            The `ID` scalar type represents a unique identifier, often used to
+            refetch an object or as key for a cache. The ID type appears in a
+            JSON response as a String; however, it is not intended to be
+            human-readable. When expected as an input type, any string (such
+            as `"4"`) or integer (such as `4`) input value will be accepted as
+            an ID.
+
+        Raises
+        ------
+        ExecuteTimeoutError
+            If the time to execute the query exceeds the configured timeout.
+        QueryError
+            If the API returns an error.
+        """
+        _args: list[_Arg] = []
+        _ctx = self._select("id", _args)
+        return await _ctx.execute(str)
+
+
 class CurrentModule(_Type):
     """Reflective module API provided to functions at runtime."""
 
@@ -6086,6 +6573,33 @@ class CurrentModule(_Type):
         _args: list[_Arg] = []
         _ctx = self._select("generatedContextDirectory", _args)
         return Directory(_ctx)
+
+    def git_ref(self) -> "GitRef":
+        """The Git ref of the module's source: the resolved commit of a Git
+        source, or the HEAD of the repository that contains a local source.
+        Null for a Directory source, or a local source outside a Git
+        repository.
+
+        Its asRepository pins HEAD to that commit. For a local source, the
+        repository holds the whole checkout, including files the module does
+        not load, so asRepository.uncommitted lists the uncommitted changes of
+        the whole checkout.
+
+        For a Git source loaded from a private remote, asRepository and tree
+        are read without the credentials of the client that loaded the module
+        and may fail to authenticate; commitSha needs none.
+
+        A local repository is read when this field is first selected for a
+        module load, not when the module loads: a file changed in between can
+        differ from the module's contextDirectory.
+
+        A function result cached across sessions is not recomputed when the
+        repository changes: use the PER_SESSION or NEVER cache policy for a
+        function that returns what it reads from this field.
+        """
+        _args: list[_Arg] = []
+        _ctx = self._select("gitRef", _args)
+        return GitRef(_ctx)
 
     async def id(self) -> str:
         """A unique identifier for this CurrentModule.
@@ -6135,6 +6649,24 @@ class CurrentModule(_Type):
         _args: list[_Arg] = []
         _ctx = self._select("name", _args)
         return await _ctx.execute(str)
+
+    def naming(self) -> "ModuleNaming":
+        """The names the engine gives this module's own declarations: the same as
+        its source's ModuleSource.naming, for module runtimes, which have no
+        ModuleSource.
+
+        It answers for the module under its own name
+        (ModuleSource.moduleName), by the naming rules of the version the
+        module is named by. A workspace or toolchain that loads the module
+        under another name namespaces its types under that name instead, which
+        this doesn't reflect.
+
+        .. caution::
+            Experimental: Identifier casing APIs are likely to change.
+        """
+        _args: list[_Arg] = []
+        _ctx = self._select("naming", _args)
+        return ModuleNaming(_ctx)
 
     def source(self) -> "Directory":
         """The directory containing the module's source code loaded into the
@@ -6504,18 +7036,25 @@ class Directory(_Type):
         _ctx = self._select("digest", _args)
         return await _ctx.execute(str)
 
-    def directory(self, path: str) -> _Self:
+    def directory(self, path: str, *, resolve_broken_symlinks: bool | None = False,) -> _Self:
         """Retrieves a directory at the given path.
 
         Parameters
         ----------
         path:
             Location of the directory to retrieve. Example: "/src"
+        resolve_broken_symlinks:
+            Repair symlinks that directory selection would break. Copy targets
+            from this directory into the result. Preserve working relative
+            links and links that already have no target.
         """
         if not (isinstance(path, str)):
             raise _type_error("Directory.directory", "path", path, "str")
+        if not (resolve_broken_symlinks is None or isinstance(resolve_broken_symlinks, bool)):
+            raise _type_error("Directory.directory", "resolve_broken_symlinks", resolve_broken_symlinks, "bool | None")
         _args = [
             _Arg("path", path),
+            _Arg("resolveBrokenSymlinks", resolve_broken_symlinks, False),
         ]
         _ctx = self._select("directory", _args)
         return Directory(_ctx)
@@ -6857,6 +7396,9 @@ class Directory(_Type):
         ----------
         pattern:
             The text to match.
+            A pattern matching too much fails the search: more than 2000
+            results without a limit, or results over about 8 MiB with or
+            without one (see limit).
         paths:
             Directory or file paths to search
         globs:
@@ -6877,7 +7419,11 @@ class Directory(_Type):
         files_only:
             Only return matching files, not lines and content
         limit:
-            Limit the number of results to return
+            Limit the number of results to return.
+            Without a limit, a search matching more than 2000 results fails; a
+            limit replaces that cap, truncating the results instead. Either
+            way, a search whose results (paths, matched lines and submatches)
+            exceed about 8 MiB fails.
         """
         if not (isinstance(pattern, str)):
             raise _type_error("Directory.search", "pattern", pattern, "str")
@@ -7248,6 +7794,32 @@ class Directory(_Type):
             _Arg("onConflict", on_conflict, PatchConflict.FAIL),
         ]
         _ctx = self._select("withPatchFile", _args)
+        return Directory(_ctx)
+
+    def with_platform(self, platform: Platform) -> _Self:
+        """Retrieves this directory, declared as made for the given platform.
+
+        Declare a result whose contents are the same whichever platform made
+        them, such as a Go package compiled for a platform by any platform's
+        Go toolchain. An engine of another platform that makes the same
+        directory for the same platform then finds this one, and the other way
+        around.
+
+        The contents are not checked: a declared result that depends on the
+        platform it was made on can be found where it doesn't belong.
+
+        Parameters
+        ----------
+        platform:
+            The platform the directory's contents are for (e.g.,
+            "linux/arm64").
+        """
+        if not (isinstance(platform, Platform)):
+            raise _type_error("Directory.with_platform", "platform", platform, "Platform")
+        _args = [
+            _Arg("platform", platform),
+        ]
+        _ctx = self._select("withPlatform", _args)
         return Directory(_ctx)
 
     def with_symlink(self, target: str, link_name: str) -> _Self:
@@ -8816,7 +9388,7 @@ class File(_Type):
     def as_json(self) -> "JSONValue":
         """Parse the file contents as JSON."""
         _args: list[_Arg] = []
-        _ctx = self._select("asJSON", _args)
+        _ctx = self._select("asJson", _args)
         return JSONValue(_ctx)
 
     def chown(self, owner: str) -> _Self:
@@ -8942,7 +9514,7 @@ class File(_Type):
         _ctx = self._select("export", _args)
         return await _ctx.execute(str)
 
-    def extract(self, *, strip_components: int | None = 0,) -> Directory:
+    def extract(self, *, strip_components: int | None = 0, include: list[str] | None = None, exclude: list[str] | None = None,) -> Directory:
         """Extracts this archive file into a directory.
 
         The format is detected from the file's contents: zip, or tar, either
@@ -8956,11 +9528,26 @@ class File(_Type):
             Remove this many leading elements from each entry's path, as tar
             --strip-components does.
             Entries with no more elements than this are skipped.
+        include:
+            If set, only entries matching one of these glob patterns, or in a
+            directory that does, are extracted (e.g., ["src/", "*.go"]).
+            Patterns match entry paths after stripComponents is applied.
+        exclude:
+            If set, entries matching one of these glob patterns, or in a
+            directory that does, are not extracted (e.g., ["**/testdata",
+            "**/*_test.go"]).
+            Patterns match entry paths after stripComponents is applied.
         """
         if not (strip_components is None or isinstance(strip_components, int)):
             raise _type_error("File.extract", "strip_components", strip_components, "int | None")
+        if not (include is None or (isinstance(include, list) and all(isinstance(_v0, str) for _v0 in include))):
+            raise _type_error("File.extract", "include", include, "list[str] | None")
+        if not (exclude is None or (isinstance(exclude, list) and all(isinstance(_v0, str) for _v0 in exclude))):
+            raise _type_error("File.extract", "exclude", exclude, "list[str] | None")
         _args = [
             _Arg("stripComponents", strip_components, 0),
+            _Arg("include", [] if include is None else include, []),
+            _Arg("exclude", [] if exclude is None else exclude, []),
         ]
         _ctx = self._select("extract", _args)
         return Directory(_ctx)
@@ -9025,6 +9612,9 @@ class File(_Type):
         ----------
         pattern:
             The text to match.
+            A pattern matching too much fails the search: more than 2000
+            results without a limit, or results over about 8 MiB with or
+            without one (see limit).
         literal:
             Interpret the pattern as a literal string instead of a regular
             expression.
@@ -9041,7 +9631,11 @@ class File(_Type):
         files_only:
             Only return matching files, not lines and content
         limit:
-            Limit the number of results to return
+            Limit the number of results to return.
+            Without a limit, a search matching more than 2000 results fails; a
+            limit replaces that cap, truncating the results instead. Either
+            way, a search whose results (paths, matched lines and submatches)
+            exceed about 8 MiB fails.
         paths:
         globs:
         """
@@ -9110,8 +9704,15 @@ class File(_Type):
         _ctx = self._select("stat", _args)
         return Stat(_ctx)
 
-    async def sync(self) -> _Self:
+    async def sync(self, *, key_by_content: bool | None = False,) -> _Self:
         """Force evaluation in the engine.
+
+        Parameters
+        ----------
+        key_by_content:
+            Also key the file by its content, so that what consumes it is
+            cached across any two recipes that produce the same file. This
+            hashes the file unless it already has a content key.
 
         Raises
         ------
@@ -9120,7 +9721,11 @@ class File(_Type):
         QueryError
             If the API returns an error.
         """
-        _args: list[_Arg] = []
+        if not (key_by_content is None or isinstance(key_by_content, bool)):
+            raise _type_error("File.sync", "key_by_content", key_by_content, "bool | None")
+        _args = [
+            _Arg("keyByContent", key_by_content, False),
+        ]
         return await self._ctx.execute_sync(self, "sync", _args)
 
     def __await__(self):
@@ -10027,7 +10632,7 @@ class GeneratedCode(_Type):
         _args = [
             _Arg("paths", paths),
         ]
-        _ctx = self._select("withVCSGeneratedPaths", _args)
+        _ctx = self._select("withVcsGeneratedPaths", _args)
         return GeneratedCode(_ctx)
 
     def with_vcs_ignored_paths(self, paths: list[str]) -> _Self:
@@ -10037,7 +10642,7 @@ class GeneratedCode(_Type):
         _args = [
             _Arg("paths", paths),
         ]
-        _ctx = self._select("withVCSIgnoredPaths", _args)
+        _ctx = self._select("withVcsIgnoredPaths", _args)
         return GeneratedCode(_ctx)
 
     def with_(self, cb: _Callable[["GeneratedCode"], "GeneratedCode"]) -> "GeneratedCode":
@@ -10168,7 +10773,7 @@ class GitBundle(_Type):
         _ctx = self._select("objectFormat", _args)
         return await _ctx.execute(str)
 
-    async def prerequisite_sh_as(self) -> list[str]:
+    async def prerequisite_shas(self) -> list[str]:
         """Commits that must already exist wherever this bundle is applied.
 
         Returns
@@ -10186,7 +10791,7 @@ class GitBundle(_Type):
             If the API returns an error.
         """
         _args: list[_Arg] = []
-        _ctx = self._select("prerequisiteSHAs", _args)
+        _ctx = self._select("prerequisiteShas", _args)
         return await _ctx.execute(list[str])
 
     async def refs(self) -> list["GitBundleRef"]:
@@ -10690,7 +11295,40 @@ class GitCommit(_Type):
             If the API returns an error.
         """
         _args: list[_Arg] = []
-        _ctx = self._select("treeSHA", _args)
+        _ctx = self._select("treeSha", _args)
+        return await _ctx.execute(str)
+
+
+class GitHTTPAuthProvider(_Type):
+    """A server that supplies credentials for an HTTP or HTTPS Git
+    remote."""
+
+    async def id(self) -> str:
+        """A unique identifier for this GitHTTPAuthProvider.
+
+        Note
+        ----
+        This is lazily evaluated, no operation is actually run.
+
+        Returns
+        -------
+        str
+            The `ID` scalar type represents a unique identifier, often used to
+            refetch an object or as key for a cache. The ID type appears in a
+            JSON response as a String; however, it is not intended to be
+            human-readable. When expected as an input type, any string (such
+            as `"4"`) or integer (such as `4`) input value will be accepted as
+            an ID.
+
+        Raises
+        ------
+        ExecuteTimeoutError
+            If the time to execute the query exceeds the configured timeout.
+        QueryError
+            If the API returns an error.
+        """
+        _args: list[_Arg] = []
+        _ctx = self._select("id", _args)
         return await _ctx.execute(str)
 
 
@@ -10763,7 +11401,7 @@ class GitPushResult(_Type):
             If the API returns an error.
         """
         _args: list[_Arg] = []
-        _ctx = self._select("previousSHA", _args)
+        _ctx = self._select("previousSha", _args)
         return await _ctx.execute(str)
 
     async def ref(self) -> str:
@@ -10843,7 +11481,7 @@ class GitRef(_Type):
         """The resolved commit id at this ref.
 
         .. deprecated::
-            Use "commitSHA" instead.
+            Use "commitSha" instead.
 
         Returns
         -------
@@ -10860,7 +11498,7 @@ class GitRef(_Type):
             If the API returns an error.
         """
         _warnings.warn(
-            "Method \"commit\" is deprecated: Use \"commitSHA\" instead.",
+            "Method \"commit\" is deprecated: Use \"commitSha\" instead.",
             DeprecationWarning,
             stacklevel=4,
         )                
@@ -10886,7 +11524,7 @@ class GitRef(_Type):
             If the API returns an error.
         """
         _args: list[_Arg] = []
-        _ctx = self._select("commitSHA", _args)
+        _ctx = self._select("commitSha", _args)
         return await _ctx.execute(str)
 
     def common_ancestor(self, other: _Self) -> _Self:
@@ -11060,7 +11698,7 @@ class GitRef(_Type):
             _Arg("to", to, None),
             _Arg("remote", remote, ''),
             _Arg("branch", branch, ''),
-            _Arg("expectedRemoteSHA", expected_remote_sha, ''),
+            _Arg("expectedRemoteSha", expected_remote_sha, ''),
         ]
         _ctx = self._select("push", _args)
         return GitPushResult(_ctx)
@@ -11381,9 +12019,9 @@ class GitRepository(_Type):
             Identifier of the commit (e.g.,
             "b6315d8f2810962c601af73f86831f6866ea798b").
             May be abbreviated to an unambiguous hex prefix (4-40 characters),
-            which is expanded against locally available objects. Remote
-            repositories (resolved via ls-remote) can only expand prefixes of
-            already-fetched commits; use the full SHA otherwise.
+            which is expanded to the full SHA. A remote repository that has
+            not fetched the commit yet fetches the history of the refs it
+            advertises to find it.
         """
         if not (isinstance(id, str)):
             raise _type_error("GitRepository.commit", "id", id, "str")
@@ -11484,10 +12122,10 @@ class GitRepository(_Type):
             or a fully-qualified ref).
             Commit identifiers may be abbreviated: an unambiguous hex prefix
             (4-40 characters) of a commit SHA resolves like git rev-parse,
-            with named refs taking precedence. Abbreviated SHAs resolve
-            against locally available objects, so remote repositories
-            (resolved via ls-remote) can only expand prefixes of already-
-            fetched commits; use the full SHA or a named ref otherwise.
+            with named refs taking precedence, to the full SHA. A remote
+            repository that has not fetched the commit yet fetches the history
+            of the refs it advertises to find it, so only commits reachable
+            from those refs can be abbreviated.
             The name may be followed by git revision suffixes, applied left to
             right: `~N` follows first parents N times and `^N` selects the Nth
             parent (`~` and `^` mean 1, `^0` is the commit itself), e.g.
@@ -12095,40 +12733,34 @@ class Host(_Type):
         _ctx = self._select("service", _args)
         return Service(_ctx)
 
-    def tunnel(self, service: "Service", *, native: bool | None = False, ports: list[PortForward] | None = None,) -> "Service":
-        """Creates a tunnel that forwards traffic from the host to a service.
+    def tunnel(self, service: "Service", *, all_interfaces: bool | None = False,) -> "HostTunnel":
+        """Make the TCP endpoints of a service available on the host, at their
+        TCP ports.
+
+        The tunnel listens on 127.0.0.1 by default. Port 0 selects a free host
+        port.
+
+        It fails for an endpoint at the forward level IP. It skips UDP
+        endpoints.
 
         Parameters
         ----------
         service:
-            Service to send traffic from the tunnel.
-        native:
-            Map each service port to the same port on the host, as if the
-            service were running natively.
-            Note: enabling may result in port conflicts.
-        ports:
-            Configure explicit port forwarding rules for the tunnel.
-            If a port's frontend is unspecified or 0, a random port will be
-            chosen by the host.
-            If no ports are given, all of the service's ports are forwarded.
-            If native is true, each port maps to the same port on the host. If
-            native is false, each port maps to a random port chosen by the
-            host.
-            If ports are given and native is true, the ports are additive.
+            The service.
+        all_interfaces:
+            Listen on all host interfaces (0.0.0.0). Other machines can then
+            connect to the TCP endpoints.
         """
         if not (isinstance(service, Service)):
             raise _type_error("Host.tunnel", "service", service, "Service")
-        if not (native is None or isinstance(native, bool)):
-            raise _type_error("Host.tunnel", "native", native, "bool | None")
-        if not (ports is None or (isinstance(ports, list) and all(isinstance(_v0, PortForward) for _v0 in ports))):
-            raise _type_error("Host.tunnel", "ports", ports, "list[PortForward] | None")
+        if not (all_interfaces is None or isinstance(all_interfaces, bool)):
+            raise _type_error("Host.tunnel", "all_interfaces", all_interfaces, "bool | None")
         _args = [
             _Arg("service", service),
-            _Arg("native", native, False),
-            _Arg("ports", [] if ports is None else ports, []),
+            _Arg("allInterfaces", all_interfaces, False),
         ]
         _ctx = self._select("tunnel", _args)
-        return Service(_ctx)
+        return HostTunnel(_ctx)
 
     def unix_socket(self, path: str) -> "Socket":
         """Accesses a Unix socket on the host.
@@ -12145,6 +12777,104 @@ class Host(_Type):
         ]
         _ctx = self._select("unixSocket", _args)
         return Socket(_ctx)
+
+
+class HostTunnel(_Type):
+    """The TCP endpoints of a service, available on the host of the
+    client."""
+
+    async def address(self, endpoint: str) -> str:
+        """The local address of an endpoint, for example "127.0.0.1:54112", even
+        when the tunnel listens on all interfaces. This starts the tunnel if
+        needed.
+
+        Parameters
+        ----------
+        endpoint:
+            The name of the endpoint.
+
+        Returns
+        -------
+        str
+            The `String` scalar type represents textual data, represented as
+            UTF-8 character sequences. The String type is most often used by
+            GraphQL to represent free-form human-readable text.
+
+        Raises
+        ------
+        ExecuteTimeoutError
+            If the time to execute the query exceeds the configured timeout.
+        QueryError
+            If the API returns an error.
+        """
+        if not (isinstance(endpoint, str)):
+            raise _type_error("HostTunnel.address", "endpoint", endpoint, "str")
+        _args = [
+            _Arg("endpoint", endpoint),
+        ]
+        _ctx = self._select("address", _args)
+        return await _ctx.execute(str)
+
+    async def id(self) -> str:
+        """A unique identifier for this HostTunnel.
+
+        Note
+        ----
+        This is lazily evaluated, no operation is actually run.
+
+        Returns
+        -------
+        str
+            The `ID` scalar type represents a unique identifier, often used to
+            refetch an object or as key for a cache. The ID type appears in a
+            JSON response as a String; however, it is not intended to be
+            human-readable. When expected as an input type, any string (such
+            as `"4"`) or integer (such as `4`) input value will be accepted as
+            an ID.
+
+        Raises
+        ------
+        ExecuteTimeoutError
+            If the time to execute the query exceeds the configured timeout.
+        QueryError
+            If the API returns an error.
+        """
+        _args: list[_Arg] = []
+        _ctx = self._select("id", _args)
+        return await _ctx.execute(str)
+
+    async def start(self) -> _Self:
+        """Start the tunnel.
+
+        Raises
+        ------
+        ExecuteTimeoutError
+            If the time to execute the query exceeds the configured timeout.
+        QueryError
+            If the API returns an error.
+        """
+        _args: list[_Arg] = []
+        return await self._ctx.execute_sync(self, "start", _args)
+
+    async def stop(self) -> Void:
+        """Stop the tunnel.
+
+        Returns
+        -------
+        Void
+            The absence of a value.  A Null Void is used as a placeholder for
+            resolvers that do not return anything.
+
+        Raises
+        ------
+        ExecuteTimeoutError
+            If the time to execute the query exceeds the configured timeout.
+        QueryError
+            If the API returns an error.
+        """
+        _args: list[_Arg] = []
+        _ctx = self._select("stop", _args)
+        await _ctx.execute()
 
 
 class Identifier(_Type):
@@ -12837,8 +13567,8 @@ class LLM(_Type):
         Parameters
         ----------
         include:
-            Only include artifacts matching these path patterns, as with
-            Workspace.artifacts. A path selects that path and its children.
+            Include whole matrix addresses or path patterns, as with
+            Workspace.artifacts.
         """
         if not (include is None or (isinstance(include, list) and all(isinstance(_v0, str) for _v0 in include))):
             raise _type_error("LLM.artifacts", "include", include, "list[str] | None")
@@ -13117,7 +13847,7 @@ class LLM(_Type):
         _ctx = self._select("skills", _args)
         return await _ctx.execute_object_list(LLMSkill)
 
-    async def spawn(self, *, expertise: list[Expertise] | None = None, name: str | None = None, handle: str | None = None, state: AgentState | None = AgentState.IDLE, parent_handle: str | None = None, error: str | None = '',) -> str:
+    async def spawn(self, *, expertise: list[Expertise] | None = None, name: str | None = None, handle: str | None = None, state: AgentState | None = AgentState.IDLE, parent_handle: str | None = None, error: str | None = '',) -> Agent:
         """Spawn the conversation as an agent: a startable, addressable
         evaluation loop seeded with this conversation's state, tools, and
         workspace.
@@ -13175,16 +13905,6 @@ class LLM(_Type):
             The loop error to create the agent with, for state FAILED. Refused
             with any other state.
 
-        Returns
-        -------
-        str
-            The `ID` scalar type represents a unique identifier, often used to
-            refetch an object or as key for a cache. The ID type appears in a
-            JSON response as a String; however, it is not intended to be
-            human-readable. When expected as an input type, any string (such
-            as `"4"`) or integer (such as `4`) input value will be accepted as
-            an ID.
-
         Raises
         ------
         ExecuteTimeoutError
@@ -13213,7 +13933,8 @@ class LLM(_Type):
             _Arg("error", error, ''),
         ]
         _ctx = self._select("spawn", _args)
-        return await _ctx.execute(str)
+        _id = await _ctx.execute(_Scalar)
+        return Agent(_ctx.select_id("Agent", _id))
 
     def step(self, *, max_tokens: int | None = None) -> _Self:
         """Advance the conversation by a single step: send the queued prompt or
@@ -13364,7 +14085,7 @@ class LLM(_Type):
             _Arg("name", name),
             _Arg("service", service),
         ]
-        _ctx = self._select("withMCPServer", _args)
+        _ctx = self._select("withMcpServer", _args)
         return LLM(_ctx)
 
     def with_model(self, model: str, *, provider: str | None = None,) -> _Self:
@@ -13624,12 +14345,6 @@ class LLM(_Type):
         _ctx = self._select("withWorkspace", _args)
         return LLM(_ctx)
 
-    def without_default_system_prompt(self) -> _Self:
-        """Disable the default system prompt"""
-        _args: list[_Arg] = []
-        _ctx = self._select("withoutDefaultSystemPrompt", _args)
-        return LLM(_ctx)
-
     def without_message_history(self) -> _Self:
         """Clear the message history, keeping only the system prompts."""
         _args: list[_Arg] = []
@@ -13637,9 +14352,7 @@ class LLM(_Type):
         return LLM(_ctx)
 
     def without_system_prompts(self) -> _Self:
-        """Clear the user-added system prompts, keeping only the default system
-        prompt.
-        """
+        """Clear all system prompts."""
         _args: list[_Arg] = []
         _ctx = self._select("withoutSystemPrompts", _args)
         return LLM(_ctx)
@@ -14624,7 +15337,7 @@ class Module(_Type):
         hidden.
         """
         _args: list[_Arg] = []
-        _ctx = self._select("introspectionSchemaJSON", _args)
+        _ctx = self._select("introspectionSchemaJson", _args)
         return File(_ctx)
 
     async def name(self) -> str:
@@ -14870,6 +15583,272 @@ class ModuleConfigClient(_Type):
         return await _ctx.execute(str)
 
 
+class ModuleNaming(_Type):
+    """The names the engine gives a module's own declarations, by the
+    naming rules of the version the module is named by.  Every list-taking
+    field answers in input order. """
+
+    async def enum_member_names(self, names: list[str]) -> list[str]:
+        """The schema names of enum members this module declares, in input order:
+        SCREAMING_SNAKE_CASE.
+
+        A name already written in GraphQL's enum member convention (HTTP2,
+        P_256) is kept as it is. With the engine's identifier naming rules,
+        Arm64 is ARM64 and GitHub is GITHUB; with the legacy strcase rules,
+        Arm64 is ARM_64.
+
+        Errors on a name the module's naming rules can't parse (non-ASCII, no
+        letters or digits, or over 256 bytes). The legacy rules name anything.
+
+        Parameters
+        ----------
+        names:
+            The enum member names as the module's source declares them.
+
+        Returns
+        -------
+        list[str]
+            The `String` scalar type represents textual data, represented as
+            UTF-8 character sequences. The String type is most often used by
+            GraphQL to represent free-form human-readable text.
+
+        Raises
+        ------
+        ExecuteTimeoutError
+            If the time to execute the query exceeds the configured timeout.
+        QueryError
+            If the API returns an error.
+        """
+        if not (isinstance(names, list) and all(isinstance(_v0, str) for _v0 in names)):
+            raise _type_error("ModuleNaming.enum_member_names", "names", names, "list[str]")
+        _args = [
+            _Arg("names", names),
+        ]
+        _ctx = self._select("enumMemberNames", _args)
+        return await _ctx.execute(list[str])
+
+    async def field_names(self, names: list[str]) -> list[str]:
+        """The schema names of functions, object fields and function arguments
+        this module declares, including interface functions and their
+        arguments, in input order.
+
+        With the engine's identifier naming rules, acronyms are written like
+        words: getURL is getUrl, baseURL is baseUrl, HTTPClient is httpClient.
+        With the legacy strcase rules, HTTPClient is httpclient and e2eTest is
+        e2ETest.
+
+        Errors on a name the module's naming rules can't parse (non-ASCII, no
+        letters or digits, or over 256 bytes). The legacy rules name anything.
+
+        Parameters
+        ----------
+        names:
+            The function, field and argument names as the module's source
+            declares them.
+
+        Returns
+        -------
+        list[str]
+            The `String` scalar type represents textual data, represented as
+            UTF-8 character sequences. The String type is most often used by
+            GraphQL to represent free-form human-readable text.
+
+        Raises
+        ------
+        ExecuteTimeoutError
+            If the time to execute the query exceeds the configured timeout.
+        QueryError
+            If the API returns an error.
+        """
+        if not (isinstance(names, list) and all(isinstance(_v0, str) for _v0 in names)):
+            raise _type_error("ModuleNaming.field_names", "names", names, "list[str]")
+        _args = [
+            _Arg("names", names),
+        ]
+        _ctx = self._select("fieldNames", _args)
+        return await _ctx.execute(list[str])
+
+    async def id(self) -> str:
+        """A unique identifier for this ModuleNaming.
+
+        Note
+        ----
+        This is lazily evaluated, no operation is actually run.
+
+        Returns
+        -------
+        str
+            The `ID` scalar type represents a unique identifier, often used to
+            refetch an object or as key for a cache. The ID type appears in a
+            JSON response as a String; however, it is not intended to be
+            human-readable. When expected as an input type, any string (such
+            as `"4"`) or integer (such as `4`) input value will be accepted as
+            an ID.
+
+        Raises
+        ------
+        ExecuteTimeoutError
+            If the time to execute the query exceeds the configured timeout.
+        QueryError
+            If the API returns an error.
+        """
+        _args: list[_Arg] = []
+        _ctx = self._select("id", _args)
+        return await _ctx.execute(str)
+
+    async def main_object(self, candidates: list[str]) -> str | None:
+        """Which of the candidates, the names of objects this module declares,
+        the engine takes as the module's main object; null if none.
+
+        The engine finds the main object by the module's name, in any casing:
+        the first candidate, in input order, whose name normalizes to the same
+        type name as the module's, or is spelled as that type name already
+        (K8STools for module k8s-tools, by either rules: strcase spells
+        k8s-tools K8STools, though it would normalize K8STools again to
+        K8Stools). Failing that, with the engine's identifier naming rules
+        only, the only candidate spelled the same once lowercased without word
+        boundaries (Sha256Sum for module sha256sum); several such candidates
+        are ambiguous, and give null.
+
+        Errors on a name the module's naming rules can't parse (non-ASCII, no
+        letters or digits, or over 256 bytes). The legacy rules name anything.
+
+        Parameters
+        ----------
+        candidates:
+            The object names as the module's source declares them.
+
+        Returns
+        -------
+        str | None
+            The `String` scalar type represents textual data, represented as
+            UTF-8 character sequences. The String type is most often used by
+            GraphQL to represent free-form human-readable text.
+
+        Raises
+        ------
+        ExecuteTimeoutError
+            If the time to execute the query exceeds the configured timeout.
+        QueryError
+            If the API returns an error.
+        """
+        if not (isinstance(candidates, list) and all(isinstance(_v0, str) for _v0 in candidates)):
+            raise _type_error("ModuleNaming.main_object", "candidates", candidates, "list[str]")
+        _args = [
+            _Arg("candidates", candidates),
+        ]
+        _ctx = self._select("mainObject", _args)
+        return await _ctx.execute(str | None)
+
+    async def name(self) -> str:
+        """The module's name, which namespaces its types.
+
+        Returns
+        -------
+        str
+            The `String` scalar type represents textual data, represented as
+            UTF-8 character sequences. The String type is most often used by
+            GraphQL to represent free-form human-readable text.
+
+        Raises
+        ------
+        ExecuteTimeoutError
+            If the time to execute the query exceeds the configured timeout.
+        QueryError
+            If the API returns an error.
+        """
+        _args: list[_Arg] = []
+        _ctx = self._select("name", _args)
+        return await _ctx.execute(str)
+
+    async def original_name(self) -> str:
+        """The module's original name, which its main object and namespaced type
+        names are spelled after. It differs from name when the module is
+        loaded under another name, as a dependency alias.
+
+        Returns
+        -------
+        str
+            The `String` scalar type represents textual data, represented as
+            UTF-8 character sequences. The String type is most often used by
+            GraphQL to represent free-form human-readable text.
+
+        Raises
+        ------
+        ExecuteTimeoutError
+            If the time to execute the query exceeds the configured timeout.
+        QueryError
+            If the API returns an error.
+        """
+        _args: list[_Arg] = []
+        _ctx = self._select("originalName", _args)
+        return await _ctx.execute(str)
+
+    async def type_names(self, names: list[str]) -> list[str]:
+        """The schema names of objects, interfaces and enums this module
+        declares, as the engine installs them: namespaced under the module's
+        name, in input order.
+
+        A name is prefixed with the module's name unless it already starts
+        with the module's name on a word boundary. With the engine's
+        identifier naming rules: HttpClient in module my-mod is
+        MyModHTTPClient; Postman in module post is PostPostman, while PostMan
+        stays PostMan; K8STools in module k8s-tools is K8sTools, the module's
+        own name. With the legacy strcase rules, HttpClient in module my-mod
+        is MyModHttpClient.
+
+        Errors on a name the module's naming rules can't parse (non-ASCII, no
+        letters or digits, or over 256 bytes). The legacy rules name anything.
+
+        Parameters
+        ----------
+        names:
+            The type names as the module's source declares them.
+
+        Returns
+        -------
+        list[str]
+            The `String` scalar type represents textual data, represented as
+            UTF-8 character sequences. The String type is most often used by
+            GraphQL to represent free-form human-readable text.
+
+        Raises
+        ------
+        ExecuteTimeoutError
+            If the time to execute the query exceeds the configured timeout.
+        QueryError
+            If the API returns an error.
+        """
+        if not (isinstance(names, list) and all(isinstance(_v0, str) for _v0 in names)):
+            raise _type_error("ModuleNaming.type_names", "names", names, "list[str]")
+        _args = [
+            _Arg("names", names),
+        ]
+        _ctx = self._select("typeNames", _args)
+        return await _ctx.execute(list[str])
+
+    async def version(self) -> str:
+        """The normalized engine version whose naming rules name the module.
+
+        Returns
+        -------
+        str
+            The `String` scalar type represents textual data, represented as
+            UTF-8 character sequences. The String type is most often used by
+            GraphQL to represent free-form human-readable text.
+
+        Raises
+        ------
+        ExecuteTimeoutError
+            If the time to execute the query exceeds the configured timeout.
+        QueryError
+            If the API returns an error.
+        """
+        _args: list[_Arg] = []
+        _ctx = self._select("version", _args)
+        return await _ctx.execute(str)
+
+
 class ModuleSource(_Type):
     """The source needed to load and run a module, along with any metadata
     about the source such as versions/urls/etc."""
@@ -14919,19 +15898,35 @@ class ModuleSource(_Type):
         _ctx = self._select("blueprint", _args)
         return ModuleSource(_ctx)
 
-    def client_schema_introspection_json(self) -> File:
+    def client_schema_introspection_json(self, *, client_version: str | None = '') -> File:
         """The client-facing introspection schema JSON file for this module
         source.
 
         This is the schema consumed by client codegen: unlike
-        introspectionSchemaJSON (the module-facing schema), it hides no core
+        introspectionSchemaJson (the module-facing schema), it hides no core
         types and installs this module (reached via dag.<moduleName>) so a
         generated client can bind it. The module's dependencies are excluded:
         a client is generated for a single module plus core, not its
         dependency graph.
+
+        Parameters
+        ----------
+        client_version:
+            The engine version of the client the schema is generated for, e.g.
+            the engineVersion of the module that depends on this one: core is
+            described as that client sees it, capped at this engine's version.
+            This module is still loaded at the engine version it declares, and
+            so named by its own naming rules, as the engine serves it to such
+            a client. Defaults to this module's own engine version.
+            Use this rather than withEngineVersion, which makes this module
+            declare another version and so changes its names.
         """
-        _args: list[_Arg] = []
-        _ctx = self._select("clientSchemaIntrospectionJSON", _args)
+        if not (client_version is None or isinstance(client_version, str)):
+            raise _type_error("ModuleSource.client_schema_introspection_json", "client_version", client_version, "str | None")
+        _args = [
+            _Arg("clientVersion", client_version, ''),
+        ]
+        _ctx = self._select("clientSchemaIntrospectionJson", _args)
         return File(_ctx)
 
     async def clone_ref(self) -> str:
@@ -15133,7 +16128,7 @@ class ModuleSource(_Type):
             If the API returns an error.
         """
         _args: list[_Arg] = []
-        _ctx = self._select("htmlRepoURL", _args)
+        _ctx = self._select("htmlRepoUrl", _args)
         return await _ctx.execute(str)
 
     async def html_url(self) -> str:
@@ -15155,7 +16150,7 @@ class ModuleSource(_Type):
             If the API returns an error.
         """
         _args: list[_Arg] = []
-        _ctx = self._select("htmlURL", _args)
+        _ctx = self._select("htmlUrl", _args)
         return await _ctx.execute(str)
 
     async def id(self) -> str:
@@ -15196,7 +16191,7 @@ class ModuleSource(_Type):
         hidden.
         """
         _args: list[_Arg] = []
-        _ctx = self._select("introspectionSchemaJSON", _args)
+        _ctx = self._select("introspectionSchemaJson", _args)
         return File(_ctx)
 
     async def kind(self) -> ModuleSourceKind:
@@ -15283,6 +16278,30 @@ class ModuleSource(_Type):
         _args: list[_Arg] = []
         _ctx = self._select("moduleOriginalName", _args)
         return await _ctx.execute(str)
+
+    def naming(self) -> ModuleNaming:
+        """The names the engine gives this module's own declarations, by the
+        naming rules of the version the module is named by: its engine
+        version, capped at the engine's own.
+
+        Modules declaring a version before the identifier casing cut get the
+        legacy strcase names; later ones get the engine's identifier naming
+        rules.
+
+        For SDK codegen, which must reproduce these names before the module is
+        loaded: this reads only the source's name, original name and engine
+        version, so it answers before the module's entrypoint is generated.
+
+        It answers for the module under its own name (moduleName). A workspace
+        or toolchain that loads the module under another name namespaces its
+        types under that name instead, which this doesn't reflect.
+
+        .. caution::
+            Experimental: Identifier casing APIs are likely to change.
+        """
+        _args: list[_Arg] = []
+        _ctx = self._select("naming", _args)
+        return ModuleNaming(_ctx)
 
     async def original_subpath(self) -> str:
         """The original subpath used when instantiating this module source,
@@ -15614,7 +16633,7 @@ class ModuleSource(_Type):
         _args = [
             _Arg("source", source),
         ]
-        _ctx = self._select("withSDK", _args)
+        _ctx = self._select("withSdk", _args)
         return ModuleSource(_ctx)
 
     def with_source_subpath(self, path: str) -> _Self:
@@ -15829,6 +16848,150 @@ class ModuleSource(_Type):
         """
         return cb(self)
 
+
+
+class Naming(_Type):
+    """The engine's identifier naming rules at an engine version."""
+
+    async def dictionary(self) -> list["NamingTerm"]:
+        """The acronyms and terms used to parse and format identifiers."""
+        _args: list[_Arg] = []
+        _ctx = self._select("dictionary", _args)
+        return await _ctx.execute_object_list(NamingTerm)
+
+    async def format_identifiers(self, names: list[str], casing: Casing, *, acronyms: AcronymStyle | None = AcronymStyle.UPPERCASE,) -> list[str]:
+        """Format many names at once, for codegen. Returns them in input order.
+
+        Parameters
+        ----------
+        names:
+            The names to format, in any casing.
+        casing:
+            The casing to format the names in.
+        acronyms:
+            How to write acronyms and terms where a word starts with a
+            capital.
+
+        Returns
+        -------
+        list[str]
+            The `String` scalar type represents textual data, represented as
+            UTF-8 character sequences. The String type is most often used by
+            GraphQL to represent free-form human-readable text.
+
+        Raises
+        ------
+        ExecuteTimeoutError
+            If the time to execute the query exceeds the configured timeout.
+        QueryError
+            If the API returns an error.
+        """
+        if not (isinstance(names, list) and all(isinstance(_v0, str) for _v0 in names)):
+            raise _type_error("Naming.format_identifiers", "names", names, "list[str]")
+        if not (isinstance(casing, Casing)):
+            raise _type_error("Naming.format_identifiers", "casing", casing, "Casing")
+        if not (acronyms is None or isinstance(acronyms, AcronymStyle)):
+            raise _type_error("Naming.format_identifiers", "acronyms", acronyms, "AcronymStyle | None")
+        _args = [
+            _Arg("names", names),
+            _Arg("casing", casing),
+            _Arg("acronyms", acronyms, AcronymStyle.UPPERCASE),
+        ]
+        _ctx = self._select("formatIdentifiers", _args)
+        return await _ctx.execute(list[str])
+
+    async def id(self) -> str:
+        """A unique identifier for this Naming.
+
+        Note
+        ----
+        This is lazily evaluated, no operation is actually run.
+
+        Returns
+        -------
+        str
+            The `ID` scalar type represents a unique identifier, often used to
+            refetch an object or as key for a cache. The ID type appears in a
+            JSON response as a String; however, it is not intended to be
+            human-readable. When expected as an input type, any string (such
+            as `"4"`) or integer (such as `4`) input value will be accepted as
+            an ID.
+
+        Raises
+        ------
+        ExecuteTimeoutError
+            If the time to execute the query exceeds the configured timeout.
+        QueryError
+            If the API returns an error.
+        """
+        _args: list[_Arg] = []
+        _ctx = self._select("id", _args)
+        return await _ctx.execute(str)
+
+    def identifier(self, name: str) -> Identifier:
+        """Parse a name in any casing into words.
+
+        Known acronyms and terms come from the naming dictionary; everything
+        else falls back to the case heuristic. Errors on non-ASCII input,
+        input with no letters or digits, or input over 256 bytes.
+
+        Parameters
+        ----------
+        name:
+            The name to parse.
+        """
+        if not (isinstance(name, str)):
+            raise _type_error("Naming.identifier", "name", name, "str")
+        _args = [
+            _Arg("name", name),
+        ]
+        _ctx = self._select("identifier", _args)
+        return Identifier(_ctx)
+
+    def module(self, name: str, *, original_name: str | None = None,) -> ModuleNaming:
+        """The names the engine gives the declarations of a module named by these
+        rules.
+
+        Parameters
+        ----------
+        name:
+            The module's name, which namespaces its types.
+        original_name:
+            The module's original name, when it's loaded under another (as a
+            dependency alias): its main object and namespaced type names are
+            spelled after it. Defaults to name.
+        """
+        if not (isinstance(name, str)):
+            raise _type_error("Naming.module", "name", name, "str")
+        if not (original_name is None or isinstance(original_name, str)):
+            raise _type_error("Naming.module", "original_name", original_name, "str | None")
+        _args = [
+            _Arg("name", name),
+            _Arg("originalName", original_name, None),
+        ]
+        _ctx = self._select("module", _args)
+        return ModuleNaming(_ctx)
+
+    async def version(self) -> str:
+        """The normalized engine version these rules answer for.
+
+        Returns
+        -------
+        str
+            The `String` scalar type represents textual data, represented as
+            UTF-8 character sequences. The String type is most often used by
+            GraphQL to represent free-form human-readable text.
+
+        Raises
+        ------
+        ExecuteTimeoutError
+            If the time to execute the query exceeds the configured timeout.
+        QueryError
+            If the API returns an error.
+        """
+        _args: list[_Arg] = []
+        _ctx = self._select("version", _args)
+        return await _ctx.execute(str)
 
 
 class NamingTerm(_Type):
@@ -16158,6 +17321,319 @@ class Port(_Type):
         return await _ctx.execute(NetworkProtocol)
 
 
+class Prompt(_Type):
+    """A question for the user, answered in the terminal of the client
+    running the session.  Select the kind of answer wanted to ask it: each
+    selection asks, unless the answer is remembered. """
+
+    async def boolean(self, *, default: bool | None = False) -> bool:
+        """Ask for a yes or no answer.
+
+        .. caution::
+            Experimental: Prompt APIs are likely to change.
+
+        Parameters
+        ----------
+        default:
+            The answer selected to begin with, and the answer when nobody can
+            be asked (the client is not interactive).
+
+        Returns
+        -------
+        bool
+            The `Boolean` scalar type represents `true` or `false`.
+
+        Raises
+        ------
+        ExecuteTimeoutError
+            If the time to execute the query exceeds the configured timeout.
+        QueryError
+            If the API returns an error.
+        """
+        if not (default is None or isinstance(default, bool)):
+            raise _type_error("Prompt.boolean", "default", default, "bool | None")
+        _args = [
+            _Arg("default", default, False),
+        ]
+        _ctx = self._select("boolean", _args)
+        return await _ctx.execute(bool)
+
+    def choice(self, *, allow_other: bool | None = False, allow_notes: bool | None = False,) -> "PromptAnswer":
+        """Ask for one of the choices offered with withChoice; at least two are
+        needed.
+
+        The answers are remembered per set of choices: another set of choices
+        is another question.
+
+        When nobody can be asked (the client is not interactive), the
+        recommended choice is the answer; without one, this is an error.
+
+        .. caution::
+            Experimental: Prompt APIs are likely to change.
+
+        Parameters
+        ----------
+        allow_other:
+            Let the user answer in their own words instead of making a choice.
+        allow_notes:
+            Let the user attach notes to their answer.
+        """
+        if not (allow_other is None or isinstance(allow_other, bool)):
+            raise _type_error("Prompt.choice", "allow_other", allow_other, "bool | None")
+        if not (allow_notes is None or isinstance(allow_notes, bool)):
+            raise _type_error("Prompt.choice", "allow_notes", allow_notes, "bool | None")
+        _args = [
+            _Arg("allowOther", allow_other, False),
+            _Arg("allowNotes", allow_notes, False),
+        ]
+        _ctx = self._select("choice", _args)
+        return PromptAnswer(_ctx)
+
+    async def id(self) -> str:
+        """A unique identifier for this Prompt.
+
+        Note
+        ----
+        This is lazily evaluated, no operation is actually run.
+
+        Returns
+        -------
+        str
+            The `ID` scalar type represents a unique identifier, often used to
+            refetch an object or as key for a cache. The ID type appears in a
+            JSON response as a String; however, it is not intended to be
+            human-readable. When expected as an input type, any string (such
+            as `"4"`) or integer (such as `4`) input value will be accepted as
+            an ID.
+
+        Raises
+        ------
+        ExecuteTimeoutError
+            If the time to execute the query exceeds the configured timeout.
+        QueryError
+            If the API returns an error.
+        """
+        _args: list[_Arg] = []
+        _ctx = self._select("id", _args)
+        return await _ctx.execute(str)
+
+    def secret(self, *, multiline: bool | None = False) -> "Secret":
+        """Ask for a secret value, masking the user's input.
+
+        The answer is never remembered beyond the session. When nobody can be
+        asked (the client is not interactive), this is an error.
+
+        .. caution::
+            Experimental: Prompt APIs are likely to change.
+
+        Parameters
+        ----------
+        multiline:
+            Accept several lines.
+        """
+        if not (multiline is None or isinstance(multiline, bool)):
+            raise _type_error("Prompt.secret", "multiline", multiline, "bool | None")
+        _args = [
+            _Arg("multiline", multiline, False),
+        ]
+        _ctx = self._select("secret", _args)
+        return Secret(_ctx)
+
+    async def string(self, *, default: str | None = '', multiline: bool | None = False,) -> str:
+        """Ask for a text answer.
+
+        .. caution::
+            Experimental: Prompt APIs are likely to change.
+
+        Parameters
+        ----------
+        default:
+            The text the answer starts with, and the answer when nobody can be
+            asked (the client is not interactive).
+        multiline:
+            Accept several lines.
+
+        Returns
+        -------
+        str
+            The `String` scalar type represents textual data, represented as
+            UTF-8 character sequences. The String type is most often used by
+            GraphQL to represent free-form human-readable text.
+
+        Raises
+        ------
+        ExecuteTimeoutError
+            If the time to execute the query exceeds the configured timeout.
+        QueryError
+            If the API returns an error.
+        """
+        if not (default is None or isinstance(default, str)):
+            raise _type_error("Prompt.string", "default", default, "str | None")
+        if not (multiline is None or isinstance(multiline, bool)):
+            raise _type_error("Prompt.string", "multiline", multiline, "bool | None")
+        _args = [
+            _Arg("default", default, ''),
+            _Arg("multiline", multiline, False),
+        ]
+        _ctx = self._select("string", _args)
+        return await _ctx.execute(str)
+
+    def with_choice(self, id: str, label: str, *, description: str | None = '', recommended: bool | None = False,) -> _Self:
+        """Offer one more choice to answer with, after those already offered.
+
+        The choices are only asked for by choice: the other kinds of answer
+        take none.
+
+        .. caution::
+            Experimental: Prompt APIs are likely to change.
+
+        Parameters
+        ----------
+        id:
+            What identifies the choice in the answer; unique among the
+            choices.
+        label:
+            The choice, as shown to the user.
+        description:
+            What choosing it means, shown beneath the label.
+        recommended:
+            Recommend this choice, which is marked so and selected to begin
+            with. At most one choice is recommended.
+            It is the answer when nobody can be asked (the client is not
+            interactive).
+        """
+        if not (isinstance(id, str)):
+            raise _type_error("Prompt.with_choice", "id", id, "str")
+        if not (isinstance(label, str)):
+            raise _type_error("Prompt.with_choice", "label", label, "str")
+        if not (description is None or isinstance(description, str)):
+            raise _type_error("Prompt.with_choice", "description", description, "str | None")
+        if not (recommended is None or isinstance(recommended, bool)):
+            raise _type_error("Prompt.with_choice", "recommended", recommended, "bool | None")
+        _args = [
+            _Arg("id", id),
+            _Arg("label", label),
+            _Arg("description", description, ''),
+            _Arg("recommended", recommended, False),
+        ]
+        _ctx = self._select("withChoice", _args)
+        return Prompt(_ctx)
+
+    def with_(self, cb: _Callable[["Prompt"], "Prompt"]) -> "Prompt":
+        """Call the provided callable with current Prompt.
+
+        This is useful for reusability and readability by not breaking the calling chain.
+        """
+        return cb(self)
+
+
+
+class PromptAnswer(_Type):
+    """The user's answer to a question with choices."""
+
+    async def choice(self) -> str:
+        """The ID of the choice made, or an empty string when the user answered
+        in their own words (other).
+
+        .. caution::
+            Experimental: Prompt APIs are likely to change.
+
+        Returns
+        -------
+        str
+            The `String` scalar type represents textual data, represented as
+            UTF-8 character sequences. The String type is most often used by
+            GraphQL to represent free-form human-readable text.
+
+        Raises
+        ------
+        ExecuteTimeoutError
+            If the time to execute the query exceeds the configured timeout.
+        QueryError
+            If the API returns an error.
+        """
+        _args: list[_Arg] = []
+        _ctx = self._select("choice", _args)
+        return await _ctx.execute(str)
+
+    async def id(self) -> str:
+        """A unique identifier for this PromptAnswer.
+
+        Note
+        ----
+        This is lazily evaluated, no operation is actually run.
+
+        Returns
+        -------
+        str
+            The `ID` scalar type represents a unique identifier, often used to
+            refetch an object or as key for a cache. The ID type appears in a
+            JSON response as a String; however, it is not intended to be
+            human-readable. When expected as an input type, any string (such
+            as `"4"`) or integer (such as `4`) input value will be accepted as
+            an ID.
+
+        Raises
+        ------
+        ExecuteTimeoutError
+            If the time to execute the query exceeds the configured timeout.
+        QueryError
+            If the API returns an error.
+        """
+        _args: list[_Arg] = []
+        _ctx = self._select("id", _args)
+        return await _ctx.execute(str)
+
+    async def notes(self) -> str:
+        """Notes the user attached to their answer; may be empty.
+
+        .. caution::
+            Experimental: Prompt APIs are likely to change.
+
+        Returns
+        -------
+        str
+            The `String` scalar type represents textual data, represented as
+            UTF-8 character sequences. The String type is most often used by
+            GraphQL to represent free-form human-readable text.
+
+        Raises
+        ------
+        ExecuteTimeoutError
+            If the time to execute the query exceeds the configured timeout.
+        QueryError
+            If the API returns an error.
+        """
+        _args: list[_Arg] = []
+        _ctx = self._select("notes", _args)
+        return await _ctx.execute(str)
+
+    async def other(self) -> str:
+        """The user's answer in their own words, instead of a choice; an empty
+        string when they made one.
+
+        .. caution::
+            Experimental: Prompt APIs are likely to change.
+
+        Returns
+        -------
+        str
+            The `String` scalar type represents textual data, represented as
+            UTF-8 character sequences. The String type is most often used by
+            GraphQL to represent free-form human-readable text.
+
+        Raises
+        ------
+        ExecuteTimeoutError
+            If the time to execute the query exceeds the configured timeout.
+        QueryError
+            If the API returns an error.
+        """
+        _args: list[_Arg] = []
+        _ctx = self._select("other", _args)
+        return await _ctx.execute(str)
+
+
 class Query(_Root):
     """The root of the DAG."""
 
@@ -16170,6 +17646,47 @@ class Query(_Root):
         ]
         _ctx = self._select("address", _args)
         return Address(_ctx)
+
+    def agent(self, handle: str) -> Agent:
+        """Look up a live agent by its runtime handle, in this session or any
+        other session of the engine.
+
+        The handle is the capability: any client of the engine that holds an
+        agent's handle may address it, as published on its loop span as
+        dagger.io/agent.id. Fails if the handle names no live agent: one that
+        was never spawned or restored, or whose owning session has ended. An
+        agent of this session is found first; otherwise a handle restored into
+        more than one other session is ambiguous, and refused.
+
+        The agent still lives in, and dies with, the session that spawned it:
+        messages sent from here are consumed by its loop in that session, and
+        traced there. The returned agent stays bound to that one instance;
+        once its session ends, it names no live agent, even if another session
+        restores the same handle. Verbs that exchange session-bound values
+        with an agent of another session (seed, snapshot, reseed, notify
+        across sessions) are not supported yet: read its conversation with
+        messages, transcript, lastReply and tokenUsage instead. Blocking waits
+        across sessions are not checked for deadlock cycles.
+
+        Unlike LLM.agent, which reconstructs an agent value without checking
+        it, this is the checked lookup.
+
+        .. caution::
+            Experimental: Agent APIs are likely to change.
+
+        Parameters
+        ----------
+        handle:
+            The opaque runtime handle minted by the spawn that created the
+            agent.
+        """
+        if not (isinstance(handle, str)):
+            raise _type_error("Query.agent", "handle", handle, "str")
+        _args = [
+            _Arg("handle", handle),
+        ]
+        _ctx = self._select("agent", _args)
+        return Agent(_ctx)
 
     def blob(self, name: str, contents: Bytes, *, permissions: int | None = 420,) -> File:
         """Creates a file from arbitrary binary contents.
@@ -16198,7 +17715,7 @@ class Query(_Root):
         _ctx = self._select("blob", _args)
         return File(_ctx)
 
-    def cache_volume(self, key: str, *, source: Directory | None = None, sharing: CacheSharingMode | None = CacheSharingMode.SHARED, owner: str | None = '',) -> CacheVolume:
+    def cache_volume(self, key: str, *, source: Directory | None = None, sharing: CacheSharingMode | None = CacheSharingMode.SHARED, owner: str | None = '', mergeable: bool | None = False,) -> CacheVolume:
         """Constructs a cache volume for a given cache key.
 
         Parameters
@@ -16215,6 +17732,22 @@ class Query(_Root):
             The user and group can either be an ID (1000:1000) or a name
             (foo:bar).
             If the group is omitted, it defaults to the same as the user.
+        mergeable:
+            Whether a file of one copy of this volume may be added to a copy
+            that lacks it.
+            When Dagger Cloud starts a check on a new engine, it fills the
+            volume from the copies that earlier runs saved. If this is true
+            and several copies are available, as when a check was split over
+            several engines, the volume gets the files of all of them. A file
+            that several copies have stays as the first copy has it.
+            Set it for volumes whose files stand alone: downloads, and caches
+            that store each entry under a hash.
+            Do not set it for volumes whose files have to match each other,
+            such as the incremental build state of tsc.
+            It is part of the volume's identity, as sharing and owner are: the
+            volume with this set and the volume with the same key without it
+            are two volumes. Adding it to a volume that has been used starts a
+            new, empty volume.
         """
         if not (isinstance(key, str)):
             raise _type_error("Query.cache_volume", "key", key, "str")
@@ -16224,11 +17757,14 @@ class Query(_Root):
             raise _type_error("Query.cache_volume", "sharing", sharing, "CacheSharingMode | None")
         if not (owner is None or isinstance(owner, str)):
             raise _type_error("Query.cache_volume", "owner", owner, "str | None")
+        if not (mergeable is None or isinstance(mergeable, bool)):
+            raise _type_error("Query.cache_volume", "mergeable", mergeable, "bool | None")
         _args = [
             _Arg("key", key),
             _Arg("source", source, None),
             _Arg("sharing", sharing, CacheSharingMode.SHARED),
             _Arg("owner", owner, ''),
+            _Arg("mergeable", mergeable, False),
         ]
         _ctx = self._select("cacheVolume", _args)
         return CacheVolume(_ctx)
@@ -16263,6 +17799,23 @@ class Query(_Root):
         ]
         _ctx = self._select("container", _args)
         return Container(_ctx)
+
+    def container_registry_auth_provider(self, socket: "Socket") -> ContainerRegistryAuthProvider:
+        """Use a server on this socket to obtain container registry credentials
+        on demand.
+
+        Parameters
+        ----------
+        socket:
+            A socket serving dagger.registry.v1.ContainerRegistryAuth.
+        """
+        if not (isinstance(socket, Socket)):
+            raise _type_error("Query.container_registry_auth_provider", "socket", socket, "Socket")
+        _args = [
+            _Arg("socket", socket),
+        ]
+        _ctx = self._select("containerRegistryAuthProvider", _args)
+        return ContainerRegistryAuthProvider(_ctx)
 
     def current_function_call(self) -> FunctionCall:
         """The FunctionCall context that the SDK caller is currently executing
@@ -16463,57 +18016,6 @@ class Query(_Root):
         _ctx = self._select("file", _args)
         return File(_ctx)
 
-    async def format_identifiers(self, names: list[str], casing: Casing, *, acronyms: AcronymStyle | None = AcronymStyle.UPPERCASE, version: str | None = None,) -> list[str]:
-        """Format many names at once, for codegen. Returns them in input order.
-
-        .. caution::
-            Experimental: Identifier casing APIs are likely to change.
-
-        Parameters
-        ----------
-        names:
-            The names to format, in any casing.
-        casing:
-            The casing to format the names in.
-        acronyms:
-            How to write acronyms and terms where a word starts with a
-            capital.
-        version:
-            The engine version whose naming dictionary to parse the names
-            with, e.g. the __schemaVersion of a schema being generated.
-            Defaults to the caller's engine version.
-
-        Returns
-        -------
-        list[str]
-            The `String` scalar type represents textual data, represented as
-            UTF-8 character sequences. The String type is most often used by
-            GraphQL to represent free-form human-readable text.
-
-        Raises
-        ------
-        ExecuteTimeoutError
-            If the time to execute the query exceeds the configured timeout.
-        QueryError
-            If the API returns an error.
-        """
-        if not (isinstance(names, list) and all(isinstance(_v0, str) for _v0 in names)):
-            raise _type_error("Query.format_identifiers", "names", names, "list[str]")
-        if not (isinstance(casing, Casing)):
-            raise _type_error("Query.format_identifiers", "casing", casing, "Casing")
-        if not (acronyms is None or isinstance(acronyms, AcronymStyle)):
-            raise _type_error("Query.format_identifiers", "acronyms", acronyms, "AcronymStyle | None")
-        if not (version is None or isinstance(version, str)):
-            raise _type_error("Query.format_identifiers", "version", version, "str | None")
-        _args = [
-            _Arg("names", names),
-            _Arg("casing", casing),
-            _Arg("acronyms", acronyms, AcronymStyle.UPPERCASE),
-            _Arg("version", version, None),
-        ]
-        _ctx = self._select("formatIdentifiers", _args)
-        return await _ctx.execute(list[str])
-
     def function(self, name: str, return_type: "TypeDef") -> Function:
         """Creates a function.
 
@@ -16548,7 +18050,7 @@ class Query(_Root):
         _ctx = self._select("generatedCode", _args)
         return GeneratedCode(_ctx)
 
-    def git(self, url: str, *, keep_git_dir: bool | None = True, ssh_known_hosts: str | None = '', ssh_auth_socket: "Socket | None" = None, http_auth_username: str | None = '', http_auth_token: "Secret | None" = None, http_auth_header: "Secret | None" = None, experimental_service_host: "Service | None" = None,) -> GitRepository:
+    def git(self, url: str, *, keep_git_dir: bool | None = True, ssh_known_hosts: str | None = '', ssh_auth_socket: "Socket | None" = None, http_auth_username: str | None = '', http_auth_token: "Secret | None" = None, http_auth_header: "Secret | None" = None, experimental_service_host: "Service | None" = None, http_auth_provider: GitHTTPAuthProvider | None = None,) -> GitRepository:
         """Queries a Git repository.
 
         Parameters
@@ -16575,6 +18077,9 @@ class Query(_Root):
             Secret used to populate the Authorization HTTP header
         experimental_service_host:
             A service which must be started before the repo is fetched.
+        http_auth_provider:
+            Ask this provider for HTTP credentials for this remote. Cannot be
+            combined with other authentication options.
         """
         if not (isinstance(url, str)):
             raise _type_error("Query.git", "url", url, "str")
@@ -16592,6 +18097,8 @@ class Query(_Root):
             raise _type_error("Query.git", "http_auth_header", http_auth_header, "Secret | None")
         if not (experimental_service_host is None or isinstance(experimental_service_host, Service)):
             raise _type_error("Query.git", "experimental_service_host", experimental_service_host, "Service | None")
+        if not (http_auth_provider is None or isinstance(http_auth_provider, GitHTTPAuthProvider)):
+            raise _type_error("Query.git", "http_auth_provider", http_auth_provider, "GitHTTPAuthProvider | None")
         _args = [
             _Arg("url", url),
             _Arg("keepGitDir", keep_git_dir, True),
@@ -16601,9 +18108,26 @@ class Query(_Root):
             _Arg("httpAuthToken", http_auth_token, None),
             _Arg("httpAuthHeader", http_auth_header, None),
             _Arg("experimentalServiceHost", experimental_service_host, None),
+            _Arg("httpAuthProvider", http_auth_provider, None),
         ]
         _ctx = self._select("git", _args)
         return GitRepository(_ctx)
+
+    def git_http_auth_provider(self, socket: "Socket") -> GitHTTPAuthProvider:
+        """Use a server on this socket to obtain Git HTTP credentials on demand.
+
+        Parameters
+        ----------
+        socket:
+            A socket serving dagger.git.v1.GitHTTPAuth.
+        """
+        if not (isinstance(socket, Socket)):
+            raise _type_error("Query.git_http_auth_provider", "socket", socket, "Socket")
+        _args = [
+            _Arg("socket", socket),
+        ]
+        _ctx = self._select("gitHttpAuthProvider", _args)
+        return GitHTTPAuthProvider(_ctx)
 
     def host(self) -> Host:
         """Queries the host environment."""
@@ -16680,29 +18204,6 @@ class Query(_Root):
         _args: list[_Arg] = []
         _ctx = self._select("id", _args)
         return await _ctx.execute(str)
-
-    def identifier(self, name: str) -> Identifier:
-        """Parse a name in any casing into words.
-
-        Known acronyms and terms come from the naming dictionary; everything
-        else falls back to the case heuristic. Errors on non-ASCII input,
-        input with no letters or digits, or input over 256 bytes.
-
-        .. caution::
-            Experimental: Identifier casing APIs are likely to change.
-
-        Parameters
-        ----------
-        name:
-            The name to parse.
-        """
-        if not (isinstance(name, str)):
-            raise _type_error("Query.identifier", "name", name, "str")
-        _args = [
-            _Arg("name", name),
-        ]
-        _ctx = self._select("identifier", _args)
-        return Identifier(_ctx)
 
     def json(self) -> JSONValue:
         """Initialize a JSON value"""
@@ -16806,15 +18307,26 @@ class Query(_Root):
         _ctx = self._select("moduleSource", _args)
         return ModuleSource(_ctx)
 
-    async def naming_dictionary(self) -> list[NamingTerm]:
-        """The acronyms and terms used to parse and format identifiers.
+    def naming(self, *, version: str | None = None) -> Naming:
+        """The engine's identifier naming rules at an engine version.
 
         .. caution::
             Experimental: Identifier casing APIs are likely to change.
+
+        Parameters
+        ----------
+        version:
+            The engine version to answer for, e.g. the engine version a module
+            declares. Defaults to the caller's. Normalized as a module's is: a
+            version past the engine's is capped at the engine's own.
         """
-        _args: list[_Arg] = []
-        _ctx = self._select("namingDictionary", _args)
-        return await _ctx.execute_object_list(NamingTerm)
+        if not (version is None or isinstance(version, str)):
+            raise _type_error("Query.naming", "version", version, "str | None")
+        _args = [
+            _Arg("version", version, None),
+        ]
+        _ctx = self._select("naming", _args)
+        return Naming(_ctx)
 
     def node(self, id: _Type) -> Node:
         """Load any object by its ID."""
@@ -16825,6 +18337,45 @@ class Query(_Root):
         ]
         _ctx = self._select("node", _args)
         return _NodeClient(_ctx)
+
+    def prompt(self, message: str, *, key: str | None = None,) -> Prompt:
+        """Ask the user a question.
+
+        Nothing is asked until an answer is selected from the returned Prompt,
+        in the terminal of the client running the session, which shows who
+        asks: the agent, module and function, as the engine knows them.
+
+        Answers are remembered for the session, per asking module, message and
+        kind of answer (and, for a choice, the choices offered).
+
+        A module function that asks is never reused for another call, and
+        neither is what it returns: calls on an object it returns are made
+        again for each call of the function.
+
+        .. caution::
+            Experimental: Prompt APIs are likely to change.
+
+        Parameters
+        ----------
+        message:
+            The question, as Markdown.
+        key:
+            Remember answers beyond the session under this key, in the user's
+            configuration (prompt-answers.json in Dagger's configuration
+            directory, where they can be removed), for the asking module only.
+            The user is told so when asked.
+            Only modules loaded from git are remembered so; secrets never are.
+        """
+        if not (isinstance(message, str)):
+            raise _type_error("Query.prompt", "message", message, "str")
+        if not (key is None or isinstance(key, str)):
+            raise _type_error("Query.prompt", "key", key, "str | None")
+        _args = [
+            _Arg("message", message),
+            _Arg("key", key, None),
+        ]
+        _ctx = self._select("prompt", _args)
+        return Prompt(_ctx)
 
     def schema(self, json: JSON) -> "Schema":
         """Load a GraphQL introspection schema for merging.
@@ -16914,6 +18465,12 @@ class Query(_Root):
         _ctx = self._select("serveModule", _args)
         await _ctx.execute()
 
+    def service(self) -> "Service":
+        """A service with no endpoints. Add endpoints with Service.withEndpoint."""
+        _args: list[_Arg] = []
+        _ctx = self._select("service", _args)
+        return Service(_ctx)
+
     def set_secret(self, name: str, plaintext: str) -> "Secret":
         """Sets a secret given a user defined name to its plaintext and returns
         the secret.
@@ -16974,6 +18531,22 @@ class Query(_Root):
         ]
         _ctx = self._select("setSessionTitle", _args)
         await _ctx.execute()
+
+    async def socket_listener(self) -> "SocketListener":
+        """Allocate a socket listener and return its ID. The SDK registers the
+        server separately.
+
+        Raises
+        ------
+        ExecuteTimeoutError
+            If the time to execute the query exceeds the configured timeout.
+        QueryError
+            If the API returns an error.
+        """
+        _args: list[_Arg] = []
+        _ctx = self._select("socketListener", _args)
+        _id = await _ctx.execute(_Scalar)
+        return SocketListener(_ctx.select_id("SocketListener", _id))
 
     def source_map(self, filename: str, line: int, column: int,) -> "SourceMap":
         """Creates source map metadata.
@@ -17683,27 +19256,66 @@ class Secret(_Type):
 
 
 class Service(_Type):
-    """A content-addressed service providing TCP connectivity."""
+    """A set of named endpoints with one lifecycle. The service starts
+    when a client needs one of its endpoints, and stops when no client
+    needs it."""
 
-    async def endpoint(self, *, port: int | None = None, scheme: str | None = '',) -> str:
-        """Retrieves an endpoint that clients can use to reach this container.
+    def endpoint_by_name(self, name: str) -> "ServiceEndpoint":
+        """The endpoint with this name.
 
-        If no port is specified, the first exposed port is used. If none exist
-        an error is returned.
+        Parameters
+        ----------
+        name:
+            The name of the endpoint. Example: "tcp-80"
+        """
+        if not (isinstance(name, str)):
+            raise _type_error("Service.endpoint_by_name", "name", name, "str")
+        _args = [
+            _Arg("name", name),
+        ]
+        _ctx = self._select("endpointByName", _args)
+        return ServiceEndpoint(_ctx)
 
-        If a scheme is specified, a URL is returned. Otherwise, a host:port
-        pair is returned.
+    def endpoint_by_path(self, path: str) -> "ServiceEndpoint":
+        """The endpoint with this Unix socket binding path. Fails if no endpoint
+        or more than one endpoint matches.
+
+        Parameters
+        ----------
+        path:
+            The absolute path of the Unix socket on the service.
+        """
+        if not (isinstance(path, str)):
+            raise _type_error("Service.endpoint_by_path", "path", path, "str")
+        _args = [
+            _Arg("path", path),
+        ]
+        _ctx = self._select("endpointByPath", _args)
+        return ServiceEndpoint(_ctx)
+
+    def endpoint_by_port(self, port: int) -> "ServiceEndpoint":
+        """The endpoint with this TCP binding port. Fails if no endpoint or more
+        than one endpoint matches.
 
         Parameters
         ----------
         port:
-            The exposed port number for the endpoint
-        scheme:
-            Return a URL with the given scheme, eg. http for http://
+            The TCP port on the service.
+        """
+        if not (isinstance(port, int)):
+            raise _type_error("Service.endpoint_by_port", "port", port, "int")
+        _args = [
+            _Arg("port", port),
+        ]
+        _ctx = self._select("endpointByPort", _args)
+        return ServiceEndpoint(_ctx)
+
+    async def endpoints(self) -> list[str]:
+        """The names of the endpoints.
 
         Returns
         -------
-        str
+        list[str]
             The `String` scalar type represents textual data, represented as
             UTF-8 character sequences. The String type is most often used by
             GraphQL to represent free-form human-readable text.
@@ -17715,16 +19327,9 @@ class Service(_Type):
         QueryError
             If the API returns an error.
         """
-        if not (port is None or isinstance(port, int)):
-            raise _type_error("Service.endpoint", "port", port, "int | None")
-        if not (scheme is None or isinstance(scheme, str)):
-            raise _type_error("Service.endpoint", "scheme", scheme, "str | None")
-        _args = [
-            _Arg("port", port, None),
-            _Arg("scheme", scheme, ''),
-        ]
-        _ctx = self._select("endpoint", _args)
-        return await _ctx.execute(str)
+        _args: list[_Arg] = []
+        _ctx = self._select("endpoints", _args)
+        return await _ctx.execute(list[str])
 
     async def hostname(self) -> str:
         """Retrieves a hostname which can be used by clients to reach this
@@ -17855,7 +19460,7 @@ class Service(_Type):
         _ctx = self._select("terminal", _args)
         return Service(_ctx)
 
-    async def up(self, *, ports: list[PortForward] | None = None, random: bool | None = False,) -> Void | None:
+    async def up(self, *, ports: list[PortForward] | None = None, random: bool | None = False, all_interfaces: bool | None = False,) -> Void | None:
         """Creates a tunnel that forwards traffic from the caller's network to
         this service.
 
@@ -17867,6 +19472,9 @@ class Service(_Type):
             service port.
         random:
             Bind each tunnel port to a random port on the host.
+        all_interfaces:
+            Listen on all host interfaces (0.0.0.0). Other machines can then
+            connect to the forwarded ports.
 
         Returns
         -------
@@ -17885,12 +19493,60 @@ class Service(_Type):
             raise _type_error("Service.up", "ports", ports, "list[PortForward] | None")
         if not (random is None or isinstance(random, bool)):
             raise _type_error("Service.up", "random", random, "bool | None")
+        if not (all_interfaces is None or isinstance(all_interfaces, bool)):
+            raise _type_error("Service.up", "all_interfaces", all_interfaces, "bool | None")
         _args = [
             _Arg("ports", [] if ports is None else ports, []),
             _Arg("random", random, False),
+            _Arg("allInterfaces", all_interfaces, False),
         ]
         _ctx = self._select("up", _args)
         await _ctx.execute()
+
+    def with_endpoint(self, name: str, endpoint: "ServiceEndpoint",) -> _Self:
+        """Add an endpoint, or replace the endpoint with this name.
+
+        The endpoint keeps its backend: services that share endpoints of one
+        container start that container one time.
+
+        Parameters
+        ----------
+        name:
+            The name of the endpoint. Use a-z, 0-9 and hyphens.
+        endpoint:
+            The endpoint.
+        """
+        if not (isinstance(name, str)):
+            raise _type_error("Service.with_endpoint", "name", name, "str")
+        if not (isinstance(endpoint, ServiceEndpoint)):
+            raise _type_error("Service.with_endpoint", "endpoint", endpoint, "ServiceEndpoint")
+        _args = [
+            _Arg("name", name),
+            _Arg("endpoint", endpoint),
+        ]
+        _ctx = self._select("withEndpoint", _args)
+        return Service(_ctx)
+
+    def with_endpoint_name(self, old_name: str, new_name: str) -> _Self:
+        """Rename an endpoint. The new name must not belong to another endpoint.
+
+        Parameters
+        ----------
+        old_name:
+            The current name of the endpoint.
+        new_name:
+            The new name of the endpoint. Use a-z, 0-9 and hyphens.
+        """
+        if not (isinstance(old_name, str)):
+            raise _type_error("Service.with_endpoint_name", "old_name", old_name, "str")
+        if not (isinstance(new_name, str)):
+            raise _type_error("Service.with_endpoint_name", "new_name", new_name, "str")
+        _args = [
+            _Arg("oldName", old_name),
+            _Arg("newName", new_name),
+        ]
+        _ctx = self._select("withEndpointName", _args)
+        return Service(_ctx)
 
     def with_hostname(self, hostname: str) -> _Self:
         """Configures a hostname which can be used by clients within the session
@@ -17909,6 +19565,44 @@ class Service(_Type):
         _ctx = self._select("withHostname", _args)
         return Service(_ctx)
 
+    def with_tcp_port(self, name: str, port: int) -> _Self:
+        """Set the TCP binding port of an existing endpoint. The server port
+        stays the same.
+
+        Parameters
+        ----------
+        name:
+            The name of the endpoint.
+        port:
+            The port. 0 is a random port, only for Host.tunnel.
+        """
+        if not (isinstance(name, str)):
+            raise _type_error("Service.with_tcp_port", "name", name, "str")
+        if not (isinstance(port, int)):
+            raise _type_error("Service.with_tcp_port", "port", port, "int")
+        _args = [
+            _Arg("name", name),
+            _Arg("port", port),
+        ]
+        _ctx = self._select("withTcpPort", _args)
+        return Service(_ctx)
+
+    def without_endpoint(self, name: str) -> _Self:
+        """Remove the endpoint with this name.
+
+        Parameters
+        ----------
+        name:
+            The name of the endpoint.
+        """
+        if not (isinstance(name, str)):
+            raise _type_error("Service.without_endpoint", "name", name, "str")
+        _args = [
+            _Arg("name", name),
+        ]
+        _ctx = self._select("withoutEndpoint", _args)
+        return Service(_ctx)
+
     def with_(self, cb: _Callable[["Service"], "Service"]) -> "Service":
         """Call the provided callable with current Service.
 
@@ -17918,8 +19612,235 @@ class Service(_Type):
 
 
 
+class ServiceEndpoint(_Type):
+    """One way to connect to a service: a port, a unix socket, a stdio
+    server, or any socket. A backend serves it, and a binding puts it in a
+    network."""
+
+    async def app_protocol(self) -> str | None:
+        """The IANA service name of the protocol, for example "http". It gives
+        the URL scheme and the default TCP port.
+
+        Returns
+        -------
+        str | None
+            The `String` scalar type represents textual data, represented as
+            UTF-8 character sequences. The String type is most often used by
+            GraphQL to represent free-form human-readable text.
+
+        Raises
+        ------
+        ExecuteTimeoutError
+            If the time to execute the query exceeds the configured timeout.
+        QueryError
+            If the API returns an error.
+        """
+        _args: list[_Arg] = []
+        _ctx = self._select("appProtocol", _args)
+        return await _ctx.execute(str | None)
+
+    async def forward_level(self) -> ForwardLevel:
+        """How a binding can forward the endpoint. Default: ANY_PROTOCOL. A UDP
+        port is always IP.
+
+        Returns
+        -------
+        ForwardLevel
+            How a binding can forward a service endpoint. Each level permits
+            less forwarding than the level before it.
+
+        Raises
+        ------
+        ExecuteTimeoutError
+            If the time to execute the query exceeds the configured timeout.
+        QueryError
+            If the API returns an error.
+        """
+        _args: list[_Arg] = []
+        _ctx = self._select("forwardLevel", _args)
+        return await _ctx.execute(ForwardLevel)
+
+    async def id(self) -> str:
+        """A unique identifier for this ServiceEndpoint.
+
+        Note
+        ----
+        This is lazily evaluated, no operation is actually run.
+
+        Returns
+        -------
+        str
+            The `ID` scalar type represents a unique identifier, often used to
+            refetch an object or as key for a cache. The ID type appears in a
+            JSON response as a String; however, it is not intended to be
+            human-readable. When expected as an input type, any string (such
+            as `"4"`) or integer (such as `4`) input value will be accepted as
+            an ID.
+
+        Raises
+        ------
+        ExecuteTimeoutError
+            If the time to execute the query exceeds the configured timeout.
+        QueryError
+            If the API returns an error.
+        """
+        _args: list[_Arg] = []
+        _ctx = self._select("id", _args)
+        return await _ctx.execute(str)
+
+    def socket(self) -> "Socket":
+        """The socket of the endpoint. Connect to it from native code, or mount
+        it with Container.withUnixSocket.
+
+        It fails at the forward level IP.
+        """
+        _args: list[_Arg] = []
+        _ctx = self._select("socket", _args)
+        return Socket(_ctx)
+
+    async def tcp_port(self) -> int | None:
+        """The port of a TCP binding. 0 is a random port. Null is no TCP binding.
+
+        Default: the port of the server, or the port of appProtocol.
+
+        Returns
+        -------
+        int | None
+            The `Int` scalar type represents non-fractional signed whole
+            numeric values. Int can represent values between -(2^31) and 2^31
+            - 1.
+
+        Raises
+        ------
+        ExecuteTimeoutError
+            If the time to execute the query exceeds the configured timeout.
+        QueryError
+            If the API returns an error.
+        """
+        _args: list[_Arg] = []
+        _ctx = self._select("tcpPort", _args)
+        return await _ctx.execute(int | None)
+
+    async def unix_path(self) -> str | None:
+        """The path of a unix socket binding. Null is no unix socket binding.
+
+        Default: the path of the server, for a unix socket.
+
+        Returns
+        -------
+        str | None
+            The `String` scalar type represents textual data, represented as
+            UTF-8 character sequences. The String type is most often used by
+            GraphQL to represent free-form human-readable text.
+
+        Raises
+        ------
+        ExecuteTimeoutError
+            If the time to execute the query exceeds the configured timeout.
+        QueryError
+            If the API returns an error.
+        """
+        _args: list[_Arg] = []
+        _ctx = self._select("unixPath", _args)
+        return await _ctx.execute(str | None)
+
+    def with_app_protocol(self, protocol: str) -> _Self:
+        """Set the IANA service name of the protocol.
+
+        Parameters
+        ----------
+        protocol:
+            The IANA service name. Example: "http"
+        """
+        if not (isinstance(protocol, str)):
+            raise _type_error("ServiceEndpoint.with_app_protocol", "protocol", protocol, "str")
+        _args = [
+            _Arg("protocol", protocol),
+        ]
+        _ctx = self._select("withAppProtocol", _args)
+        return ServiceEndpoint(_ctx)
+
+    def with_forward_level(self, level: ForwardLevel) -> _Self:
+        """Set how a binding can forward the endpoint. A setting that breaks the
+        level fails.
+
+        Parameters
+        ----------
+        level:
+            The forward level.
+        """
+        if not (isinstance(level, ForwardLevel)):
+            raise _type_error("ServiceEndpoint.with_forward_level", "level", level, "ForwardLevel")
+        _args = [
+            _Arg("level", level),
+        ]
+        _ctx = self._select("withForwardLevel", _args)
+        return ServiceEndpoint(_ctx)
+
+    def with_tcp_port(self, port: int) -> _Self:
+        """Set the port of a TCP binding.
+
+        Parameters
+        ----------
+        port:
+            The port. 0 is a random port, only for Host.tunnel.
+        """
+        if not (isinstance(port, int)):
+            raise _type_error("ServiceEndpoint.with_tcp_port", "port", port, "int")
+        _args = [
+            _Arg("port", port),
+        ]
+        _ctx = self._select("withTcpPort", _args)
+        return ServiceEndpoint(_ctx)
+
+    def with_unix_path(self, path: str) -> _Self:
+        """Set the path of a unix socket binding.
+
+        Parameters
+        ----------
+        path:
+            The absolute path. Example: "/run/docker.sock"
+        """
+        if not (isinstance(path, str)):
+            raise _type_error("ServiceEndpoint.with_unix_path", "path", path, "str")
+        _args = [
+            _Arg("path", path),
+        ]
+        _ctx = self._select("withUnixPath", _args)
+        return ServiceEndpoint(_ctx)
+
+    def without_tcp_port(self) -> _Self:
+        """Remove the TCP binding."""
+        _args: list[_Arg] = []
+        _ctx = self._select("withoutTcpPort", _args)
+        return ServiceEndpoint(_ctx)
+
+    def without_unix_path(self) -> _Self:
+        """Remove the unix socket binding."""
+        _args: list[_Arg] = []
+        _ctx = self._select("withoutUnixPath", _args)
+        return ServiceEndpoint(_ctx)
+
+    def with_(self, cb: _Callable[["ServiceEndpoint"], "ServiceEndpoint"]) -> "ServiceEndpoint":
+        """Call the provided callable with current ServiceEndpoint.
+
+        This is useful for reusability and readability by not breaking the calling chain.
+        """
+        return cb(self)
+
+
+
 class Socket(_Type):
-    """A Unix or TCP/IP socket that can be mounted into a container."""
+    """A Unix or TCP/IP socket that can be mounted into a container, or
+    that a client can connect to."""
+
+    def as_service_endpoint(self) -> ServiceEndpoint:
+        """An endpoint that connects to this socket. Add it to a service with
+        Service.withEndpoint.
+        """
+        _args: list[_Arg] = []
+        _ctx = self._select("asServiceEndpoint", _args)
+        return ServiceEndpoint(_ctx)
 
     async def id(self) -> str:
         """A unique identifier for this Socket.
@@ -17948,6 +19869,47 @@ class Socket(_Type):
         _args: list[_Arg] = []
         _ctx = self._select("id", _args)
         return await _ctx.execute(str)
+
+
+class SocketListener(_Type):
+    """The right to serve a socket in this session. Share its socket with
+    clients."""
+
+    async def id(self) -> str:
+        """A unique identifier for this SocketListener.
+
+        Note
+        ----
+        This is lazily evaluated, no operation is actually run.
+
+        Returns
+        -------
+        str
+            The `ID` scalar type represents a unique identifier, often used to
+            refetch an object or as key for a cache. The ID type appears in a
+            JSON response as a String; however, it is not intended to be
+            human-readable. When expected as an input type, any string (such
+            as `"4"`) or integer (such as `4`) input value will be accepted as
+            an ID.
+
+        Raises
+        ------
+        ExecuteTimeoutError
+            If the time to execute the query exceeds the configured timeout.
+        QueryError
+            If the API returns an error.
+        """
+        _args: list[_Arg] = []
+        _ctx = self._select("id", _args)
+        return await _ctx.execute(str)
+
+    def socket(self) -> Socket:
+        """The socket that clients can connect to. It does not grant the right to
+        serve.
+        """
+        _args: list[_Arg] = []
+        _ctx = self._select("socket", _args)
+        return Socket(_ctx)
 
 
 class SourceMap(_Type):
@@ -18762,8 +20724,8 @@ class Workspace(_Type):
         Parameters
         ----------
         include:
-            Only include artifacts matching these path patterns, as with
-            checks and services. A path selects that path and its children.
+            Include whole matrix addresses or path patterns. A path selects
+            itself and its children.
         """
         if not (include is None or (isinstance(include, list) and all(isinstance(_v0, str) for _v0 in include))):
             raise _type_error("Workspace.artifacts", "include", include, "list[str] | None")
@@ -19464,6 +21426,9 @@ class Workspace(_Type):
         ----------
         pattern:
             The text to match.
+            A pattern matching too much fails the search: more than 2000
+            results without a limit, or results over about 8 MiB with or
+            without one (see limit).
         paths:
             Directory or file paths to search
         globs:
@@ -19484,7 +21449,11 @@ class Workspace(_Type):
         files_only:
             Only return matching files, not lines and content
         limit:
-            Limit the number of results to return
+            Limit the number of results to return.
+            Without a limit, a search matching more than 2000 results fails; a
+            limit replaces that cap, truncating the results instead. Either
+            way, a search whose results (paths, matched lines and submatches)
+            exceed about 8 MiB fails.
         """
         if not (isinstance(pattern, str)):
             raise _type_error("Workspace.search", "pattern", pattern, "str")
@@ -19619,7 +21588,12 @@ class Workspace(_Type):
         Missing author fields are resolved from Git config in the calling
         client's working directory at commit time, then recorded explicitly
         for reproducible commits. Unconfigured fields default to Dagger and
-        dagger@localhost.
+        dagger@localhost. When a module or an agent commits, that identity is
+        used only with the owner's approval; if it is denied or cannot be
+        asked, the commit is attributed to the agent that asked, as
+        <agent>@<trace ID> named for the agent (for a module without an agent,
+        the module's name; otherwise dagger), or as Dagger <dagger@localhost>
+        outside a trace.
 
         Parameters
         ----------
@@ -19635,11 +21609,14 @@ class Workspace(_Type):
             commits.
         author_name:
             Author and committer name. Defaults to git config user.name in the
-            calling client's working directory, otherwise Dagger.
+            calling client's working directory, otherwise Dagger. A module or
+            agent gets that default only with the owner's approval, otherwise
+            the asking agent's name.
         author_email:
             Author and committer email. Defaults to git config user.email in
             the calling client's working directory, otherwise
-            dagger@localhost.
+            dagger@localhost. A module or agent gets that default only with
+            the owner's approval, otherwise <agent>@<trace ID>.
         signoff:
             Add a Signed-off-by trailer using the commit author's name and
             email.
@@ -19684,9 +21661,12 @@ class Workspace(_Type):
 
         Cherry-picks preserve the source author and author date, use the
         calling client's Git config for committer identity, and reuse the
-        source committer date for reproducible hashes. Origin trailers track
-        cherry-picked commits. Divergent merge commits require manual
-        integration.
+        source committer date for reproducible hashes. When a module or an
+        agent pulls, that identity is used only with the owner's approval,
+        otherwise the commits are attributed to the agent that asked (see
+        withCommit); a fast-forward commits nothing and needs no committer.
+        Origin trailers track cherry-picked commits. Divergent merge commits
+        require manual integration.
 
         Parameters
         ----------
@@ -20005,13 +21985,13 @@ class Workspace(_Type):
         return Workspace(_ctx)
 
     def with_mounted_directory(self, path: str, source: Directory) -> _Self:
-        """Return this workspace with a directory mounted read-only at the given
-        path, without mutating the source.
+        """Return this workspace with a directory mounted at the given path,
+        without mutating the source.
 
-        Mounted content is readable through the normal workspace file tools
-        but shadows the source at the mount path and stays out of the pending
-        changeset: it never appears in changes, is never exported, and cannot
-        be modified.
+        Mounted content is readable and editable through the normal workspace
+        file tools but shadows the source at the mount path and stays out of
+        the pending changeset: neither it nor edits to it appear in changes or
+        are exported. Use withoutMount to remove the mount.
 
         Parameters
         ----------
@@ -20033,13 +22013,13 @@ class Workspace(_Type):
         return Workspace(_ctx)
 
     def with_mounted_file(self, path: str, source: File) -> _Self:
-        """Return this workspace with a file mounted read-only at the given path,
-        without mutating the source.
+        """Return this workspace with a file mounted at the given path, without
+        mutating the source.
 
-        Mounted content is readable through the normal workspace file tools
-        but shadows the source at the mount path and stays out of the pending
-        changeset: it never appears in changes, is never exported, and cannot
-        be modified.
+        Mounted content is readable and editable through the normal workspace
+        file tools but shadows the source at the mount path and stays out of
+        the pending changeset: neither it nor edits to it appear in changes or
+        are exported. Use withoutMount to remove the mount.
 
         Parameters
         ----------
@@ -20119,8 +22099,9 @@ class Workspace(_Type):
         applied, without mutating the source.
 
         Paths in the patch are relative to the workspace root, whatever its
-        cwd, as `git diff` writes them. Patching a path at or under a mount is
-        an error.
+        cwd, as `git diff` writes them. Sections for paths in a mount apply to
+        the mounted content; a section cannot move a file across a mount
+        boundary or delete a mount point.
 
         .. caution::
             Experimental: This API is highly experimental and may be removed
@@ -20217,7 +22198,7 @@ class Workspace(_Type):
             _Arg("here", here, False),
             _Arg("asSdkName", as_sdk_name, ''),
         ]
-        _ctx = self._select("withSDK", _args)
+        _ctx = self._select("withSdk", _args)
         return Workspace(_ctx)
 
     def with_updated_clients(self, *, modules: list[str] | None = None, all: bool | None = False, sdk: str | None = '',) -> _Self:
@@ -20553,7 +22534,7 @@ class Workspace(_Type):
             _Arg("name", name),
             _Arg("here", here, False),
         ]
-        _ctx = self._select("withoutSDK", _args)
+        _ctx = self._select("withoutSdk", _args)
         return Workspace(_ctx)
 
     def with_(self, cb: _Callable[["Workspace"], "Workspace"]) -> "Workspace":
@@ -21251,11 +23232,11 @@ class WorkspaceSDK(_Type):
         _ctx = self._select("clients", _args)
         return await _ctx.execute_object_list(WorkspaceModule)
 
-    def generate(self) -> Changeset:
+    def generate(self) -> Generator:
         """Generate the modules and clients managed by this SDK."""
         _args: list[_Arg] = []
         _ctx = self._select("generate", _args)
-        return Changeset(_ctx)
+        return Generator(_ctx)
 
     async def id(self) -> str:
         """A unique identifier for this WorkspaceSDK.
@@ -21333,13 +23314,48 @@ class WorkspaceSDK(_Type):
         _ctx = self._select("ref", _args)
         return await _ctx.execute(str)
 
+    def scope_setting(self, path: str, key: str) -> JSONValue:
+        """The value a setting records in this SDK's scope settings, as a native
+        JSON value.
+
+        Reads [sdks.<name>.scopes."<scope>".settings] from the workspace
+        config, in the scope whose key resolves to path. The setting key is
+        matched without regard to case.
+
+        Null when no scope resolves to path, or the scope records no such
+        setting. Fails when the config is invalid, path escapes the workspace
+        root, key matches several recorded settings, or the value cannot be
+        represented as JSON.
+
+        Fails when this SDK is no longer installed in the workspace config,
+        even if Workspace.sdk returned it earlier.
+
+        Parameters
+        ----------
+        path:
+            Scope path, relative to the workspace cwd or absolute from the
+            workspace root.
+        key:
+            Setting name, matched without regard to case.
+        """
+        if not (isinstance(path, str)):
+            raise _type_error("WorkspaceSDK.scope_setting", "path", path, "str")
+        if not (isinstance(key, str)):
+            raise _type_error("WorkspaceSDK.scope_setting", "key", key, "str")
+        _args = [
+            _Arg("path", path),
+            _Arg("key", key),
+        ]
+        _ctx = self._select("scopeSetting", _args)
+        return JSONValue(_ctx)
+
 
 def core(*, session: _Session | None = None) -> Query:
     """The way into the core API."""
     return _client_root(Query, None, None, [], session=session)
 
 
-CORE_DIGEST = "sha256:0572617b0dbaa0ae70095a9b6a1ac99ca1e5558e08443132e3dc9a1995d36908"
+CORE_DIGEST = "sha256:9a422e8622837e363fd1eda5fd9ba92c46312e3a39479c3891099d0f42ce580e"
 """Digest of the core schema that this package was generated from."""
 
 
@@ -21354,7 +23370,7 @@ __all__ = [
     "ArtifactDimension",
     "ArtifactDimensionKey",
     "ArtifactDimensionKind",
-    "ArtifactPath",
+    "ArtifactMatrix",
     "Artifacts",
     "BuildArg",
     "Bytes",
@@ -21372,6 +23388,7 @@ __all__ = [
     "CollectionTypeDef",
     "Command",
     "Container",
+    "ContainerRegistryAuthProvider",
     "CurrentModule",
     "DiffStat",
     "DiffStatKind",
@@ -21392,6 +23409,7 @@ __all__ = [
     "FieldTypeDef",
     "File",
     "FileType",
+    "ForwardLevel",
     "Function",
     "FunctionArg",
     "FunctionCachePolicy",
@@ -21402,6 +23420,7 @@ __all__ = [
     "GitBundle",
     "GitBundleRef",
     "GitCommit",
+    "GitHTTPAuthProvider",
     "GitPushDisposition",
     "GitPushResult",
     "GitRef",
@@ -21410,6 +23429,7 @@ __all__ = [
     "HTTPState",
     "HealthcheckConfig",
     "Host",
+    "HostTunnel",
     "Identifier",
     "IdentifierWord",
     "IdentifierWordKind",
@@ -21435,9 +23455,11 @@ __all__ = [
     "ListTypeDef",
     "Module",
     "ModuleConfigClient",
+    "ModuleNaming",
     "ModuleSource",
     "ModuleSourceExperimentalFeature",
     "ModuleSourceKind",
+    "Naming",
     "NamingTerm",
     "NetworkProtocol",
     "Node",
@@ -21447,6 +23469,8 @@ __all__ = [
     "Platform",
     "Port",
     "PortForward",
+    "Prompt",
+    "PromptAnswer",
     "Query",
     "RegistryProtocol",
     "RemoteGitMirror",
@@ -21458,7 +23482,10 @@ __all__ = [
     "SearchSubmatch",
     "Secret",
     "Service",
+    "ServiceEndpoint",
     "Socket",
+    "SocketListener",
+    "SocketServer",
     "SourceMap",
     "Stat",
     "Syncer",

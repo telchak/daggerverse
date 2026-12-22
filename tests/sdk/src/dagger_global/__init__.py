@@ -39,7 +39,7 @@ from dagger_clients.calver import (
     Calver,
 )
 from dagger_clients.dagger_mcp import (
-    DaggerMcp,
+    DaggerMCP,
 )
 from dagger_clients.daggie import (
     Daggie,
@@ -92,6 +92,9 @@ class Client(_Session):
     def address(self, value: str) -> Address:
         return _core.core(session=self).address(value)
 
+    def agent(self, handle: str) -> Agent:
+        return _core.core(session=self).agent(handle)
+
     def angie(self, *, source: Directory | None = None, node_version: str = '22', self_improve: str = 'off',) -> Angie:
         return _angie.angie(source=source, node_version=node_version, self_improve=self_improve, session=self)
 
@@ -101,8 +104,8 @@ class Client(_Session):
     def blob(self, name: str, contents: Bytes, *, permissions: int | None = 420,) -> File:
         return _core.core(session=self).blob(name, contents, permissions=permissions)
 
-    def cache_volume(self, key: str, *, source: Directory | None = None, sharing: CacheSharingMode | None = CacheSharingMode.SHARED, owner: str | None = '',) -> CacheVolume:
-        return _core.core(session=self).cache_volume(key, source=source, sharing=sharing, owner=owner)
+    def cache_volume(self, key: str, *, source: Directory | None = None, sharing: CacheSharingMode | None = CacheSharingMode.SHARED, owner: str | None = '', mergeable: bool | None = False,) -> CacheVolume:
+        return _core.core(session=self).cache_volume(key, source=source, sharing=sharing, owner=owner, mergeable=mergeable)
 
     def calver(self) -> Calver:
         return _calver.calver(session=self)
@@ -115,6 +118,9 @@ class Client(_Session):
 
     def container(self, *, platform: Platform | None = None,) -> Container:
         return _core.core(session=self).container(platform=platform)
+
+    def container_registry_auth_provider(self, socket: Socket) -> ContainerRegistryAuthProvider:
+        return _core.core(session=self).container_registry_auth_provider(socket)
 
     def current_function_call(self) -> FunctionCall:
         return _core.core(session=self).current_function_call()
@@ -134,7 +140,7 @@ class Client(_Session):
     def current_workspace(self) -> Workspace:
         return _core.core(session=self).current_workspace()
 
-    def dagger_mcp(self) -> DaggerMcp:
+    def dagger_mcp(self) -> DaggerMCP:
         return _dagger_mcp.dagger_mcp(session=self)
 
     def daggie(self, *, source: Directory | None = None, module_urls: list[str] | None = None, self_improve: str = 'off',) -> Daggie:
@@ -161,9 +167,6 @@ class Client(_Session):
     def file(self, name: str, contents: str, *, permissions: int | None = 420,) -> File:
         return _core.core(session=self).file(name, contents, permissions=permissions)
 
-    async def format_identifiers(self, names: list[str], casing: Casing, *, acronyms: AcronymStyle | None = AcronymStyle.UPPERCASE, version: str | None = None,) -> list[str]:
-        return await _core.core(session=self).format_identifiers(names, casing, acronyms=acronyms, version=version)
-
     def function(self, name: str, return_type: TypeDef) -> Function:
         return _core.core(session=self).function(name, return_type)
 
@@ -185,8 +188,11 @@ class Client(_Session):
     def generated_code(self, code: Directory) -> GeneratedCode:
         return _core.core(session=self).generated_code(code)
 
-    def git(self, url: str, *, keep_git_dir: bool | None = True, ssh_known_hosts: str | None = '', ssh_auth_socket: Socket | None = None, http_auth_username: str | None = '', http_auth_token: Secret | None = None, http_auth_header: Secret | None = None, experimental_service_host: Service | None = None,) -> GitRepository:
-        return _core.core(session=self).git(url, keep_git_dir=keep_git_dir, ssh_known_hosts=ssh_known_hosts, ssh_auth_socket=ssh_auth_socket, http_auth_username=http_auth_username, http_auth_token=http_auth_token, http_auth_header=http_auth_header, experimental_service_host=experimental_service_host)
+    def git(self, url: str, *, keep_git_dir: bool | None = True, ssh_known_hosts: str | None = '', ssh_auth_socket: Socket | None = None, http_auth_username: str | None = '', http_auth_token: Secret | None = None, http_auth_header: Secret | None = None, experimental_service_host: Service | None = None, http_auth_provider: GitHTTPAuthProvider | None = None,) -> GitRepository:
+        return _core.core(session=self).git(url, keep_git_dir=keep_git_dir, ssh_known_hosts=ssh_known_hosts, ssh_auth_socket=ssh_auth_socket, http_auth_username=http_auth_username, http_auth_token=http_auth_token, http_auth_header=http_auth_header, experimental_service_host=experimental_service_host, http_auth_provider=http_auth_provider)
+
+    def git_http_auth_provider(self, socket: Socket) -> GitHTTPAuthProvider:
+        return _core.core(session=self).git_http_auth_provider(socket)
 
     def goose(self, *, gcloud: Container | None = None, oidc_token: Secret | None = None, workload_identity_provider: str = '', service_account_email: str = '', credentials: Secret | None = None, google_cloud_dir: Directory | None = None, project_id: str = '', region: str = '', source: Directory | None = None, self_improve: str = 'off', developer_knowledge_api_key: Secret | None = None,) -> Goose:
         return _goose.goose(gcloud=gcloud, oidc_token=oidc_token, workload_identity_provider=workload_identity_provider, service_account_email=service_account_email, credentials=credentials, google_cloud_dir=google_cloud_dir, project_id=project_id, region=region, source=source, self_improve=self_improve, developer_knowledge_api_key=developer_knowledge_api_key, session=self)
@@ -202,9 +208,6 @@ class Client(_Session):
 
     async def id(self) -> str:
         return await _core.core(session=self).id()
-
-    def identifier(self, name: str) -> Identifier:
-        return _core.core(session=self).identifier(name)
 
     def json(self) -> JSONValue:
         return _core.core(session=self).json()
@@ -224,14 +227,17 @@ class Client(_Session):
     def monty(self, *, source: Directory | None = None, python_version: str = '3.13', self_improve: str = 'off',) -> Monty:
         return _monty.monty(source=source, python_version=python_version, self_improve=self_improve, session=self)
 
-    async def naming_dictionary(self) -> list[NamingTerm]:
-        return await _core.core(session=self).naming_dictionary()
+    def naming(self, *, version: str | None = None) -> Naming:
+        return _core.core(session=self).naming(version=version)
 
     def node(self, id: _Type) -> Node:
         return _core.core(session=self).node(id)
 
     def oidc_token(self) -> OidcToken:
         return _oidc_token.oidc_token(session=self)
+
+    def prompt(self, message: str, *, key: str | None = None,) -> Prompt:
+        return _core.core(session=self).prompt(message, key=key)
 
     def python_build(self, *, path: str = '.', python_version: str = '3.13',) -> PythonBuild:
         return _python_build.python_build(path=path, python_version=python_version, session=self)
@@ -248,11 +254,17 @@ class Client(_Session):
     async def serve_module(self, address: str, *, ref_pin: str | None = '',) -> Void | None:
         await _core.core(session=self).serve_module(address, ref_pin=ref_pin)
 
+    def service(self) -> Service:
+        return _core.core(session=self).service()
+
     def set_secret(self, name: str, plaintext: str) -> Secret:
         return _core.core(session=self).set_secret(name, plaintext)
 
     async def set_session_title(self, title: str) -> Void | None:
         await _core.core(session=self).set_session_title(title)
+
+    async def socket_listener(self) -> SocketListener:
+        return await _core.core(session=self).socket_listener()
 
     def source_map(self, filename: str, line: int, column: int,) -> SourceMap:
         return _core.core(session=self).source_map(filename, line, column)
@@ -287,7 +299,7 @@ __all__ = [
     "ArtifactDimension",
     "ArtifactDimensionKey",
     "ArtifactDimensionKind",
-    "ArtifactPath",
+    "ArtifactMatrix",
     "Artifacts",
     "BuildArg",
     "Bytes",
@@ -306,8 +318,9 @@ __all__ = [
     "CollectionTypeDef",
     "Command",
     "Container",
+    "ContainerRegistryAuthProvider",
     "CurrentModule",
-    "DaggerMcp",
+    "DaggerMCP",
     "Daggie",
     "DiffStat",
     "DiffStatKind",
@@ -328,6 +341,7 @@ __all__ = [
     "FieldTypeDef",
     "File",
     "FileType",
+    "ForwardLevel",
     "Function",
     "FunctionArg",
     "FunctionCachePolicy",
@@ -347,6 +361,7 @@ __all__ = [
     "GitBundle",
     "GitBundleRef",
     "GitCommit",
+    "GitHTTPAuthProvider",
     "GitPushDisposition",
     "GitPushResult",
     "GitRef",
@@ -357,6 +372,7 @@ __all__ = [
     "HealthCheck",
     "HealthcheckConfig",
     "Host",
+    "HostTunnel",
     "Identifier",
     "IdentifierWord",
     "IdentifierWordKind",
@@ -382,10 +398,12 @@ __all__ = [
     "ListTypeDef",
     "Module",
     "ModuleConfigClient",
+    "ModuleNaming",
     "ModuleSource",
     "ModuleSourceExperimentalFeature",
     "ModuleSourceKind",
     "Monty",
+    "Naming",
     "NamingTerm",
     "NetworkProtocol",
     "Node",
@@ -396,6 +414,8 @@ __all__ = [
     "Platform",
     "Port",
     "PortForward",
+    "Prompt",
+    "PromptAnswer",
     "PythonBuild",
     "Query",
     "RegistryProtocol",
@@ -409,7 +429,10 @@ __all__ = [
     "Secret",
     "Semver",
     "Service",
+    "ServiceEndpoint",
     "Socket",
+    "SocketListener",
+    "SocketServer",
     "SourceMap",
     "Speck",
     "Stat",

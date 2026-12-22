@@ -1,8 +1,8 @@
 # Dagger platform
 
-Upstream Dagger knowledge this repo depends on, pinned to v1.0.0-beta.23.
+Upstream Dagger knowledge this repo depends on, pinned to v1.0.0.
 
-* [Dagger releases and breaking changes relevant here](breaking-changes.md) - Engine changes from v0.19 to v1.0.0-beta.21 that affected or constrain this repository's modules, including the 0.x to 1.0 migration.
+* [Dagger releases and breaking changes relevant here](breaking-changes.md) - Engine changes from v0.19 to v1.0.0 that affected or constrain this repository's modules, including the 0.x to 1.0 migration.
 * [Checks, generators and installed modules (0.x toolchains)](checks-and-toolchains.md) - Dagger 1.0 checks, generators, services and installed modules, which replace 0.x toolchains, and how this repository's modules expose them.
 * [Dagger 1.0 workspaces (dagger.toml, dagger.lock, dagger-module.toml)](dagger-1-0-workspaces.md) - How Dagger 1.0 splits dagger.json into a workspace config, a lockfile and a module manifest, and how this repository uses them.
 * [Publishing on daggerverse.dev](daggerverse-publishing.md) - Rules that decide how a module appears on daggerverse.dev: description source, docstring placement, type-name prefixing, reserved names, tags, and the open 1.0 indexing question.

@@ -16,6 +16,7 @@ classifiers = [
     "Programming Language :: Python",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
@@ -24,7 +25,7 @@ classifiers = [
     "Operating System :: OS Independent",
     "Typing :: Typed",
 ]
-requires-python = ">=3.12"
+requires-python = ">=3.11"
 dependencies = [
     "dagger-clients-core",
     "dagger-clients-angular",
@@ -44,7 +45,7 @@ dependencies = [
     "dagger-clients-dagger-mcp",
     "dagger-clients-daggie",
     "dagger-clients-speck",
-    "anyio>=3.6.2",
+    "anyio>=4.4.0",
     "cattrs>=25.1.0",
     "httpx>=0.27.0",
     "httpcore>=1.0.8",
@@ -54,12 +55,14 @@ dependencies = [
     "opentelemetry-sdk>=1.23.0",
     "opentelemetry-exporter-otlp-proto-http>=1.23.0",
     "opentelemetry-instrumentation-logging>=0.54b1",
+    "grpcio>=1.76.0",
+    "protobuf>=6.31.1",
 ]
 
 [project.urls]
 "Homepage" = "https://dagger.io"
 "Documentation" = "https://docs.dagger.io/sdk/python"
-"Repository" = "https://github.com/dagger/dagger/tree/main/sdk/python"
+"Repository" = "https://github.com/dagger/python-sdk/tree/main/sdk"
 "Tracker" = "https://github.com/dagger/dagger/issues"
 "Release Notes" = "https://github.com/dagger/dagger/releases?q=tag%3Asdk%2Fpython%2Fv0"
 "Community" = "https://discord.gg/ufnyBtc8uY"

@@ -20,11 +20,14 @@ class Client(_Session):
     def address(self, value: str) -> Address:
         return _core.core(session=self).address(value)
 
+    def agent(self, handle: str) -> Agent:
+        return _core.core(session=self).agent(handle)
+
     def blob(self, name: str, contents: Bytes, *, permissions: int | None = 420,) -> File:
         return _core.core(session=self).blob(name, contents, permissions=permissions)
 
-    def cache_volume(self, key: str, *, source: Directory | None = None, sharing: CacheSharingMode | None = CacheSharingMode.SHARED, owner: str | None = '',) -> CacheVolume:
-        return _core.core(session=self).cache_volume(key, source=source, sharing=sharing, owner=owner)
+    def cache_volume(self, key: str, *, source: Directory | None = None, sharing: CacheSharingMode | None = CacheSharingMode.SHARED, owner: str | None = '', mergeable: bool | None = False,) -> CacheVolume:
+        return _core.core(session=self).cache_volume(key, source=source, sharing=sharing, owner=owner, mergeable=mergeable)
 
     def changeset(self) -> Changeset:
         return _core.core(session=self).changeset()
@@ -34,6 +37,9 @@ class Client(_Session):
 
     def container(self, *, platform: Platform | None = None,) -> Container:
         return _core.core(session=self).container(platform=platform)
+
+    def container_registry_auth_provider(self, socket: Socket) -> ContainerRegistryAuthProvider:
+        return _core.core(session=self).container_registry_auth_provider(socket)
 
     def current_function_call(self) -> FunctionCall:
         return _core.core(session=self).current_function_call()
@@ -74,17 +80,17 @@ class Client(_Session):
     def file(self, name: str, contents: str, *, permissions: int | None = 420,) -> File:
         return _core.core(session=self).file(name, contents, permissions=permissions)
 
-    async def format_identifiers(self, names: list[str], casing: Casing, *, acronyms: AcronymStyle | None = AcronymStyle.UPPERCASE, version: str | None = None,) -> list[str]:
-        return await _core.core(session=self).format_identifiers(names, casing, acronyms=acronyms, version=version)
-
     def function(self, name: str, return_type: TypeDef) -> Function:
         return _core.core(session=self).function(name, return_type)
 
     def generated_code(self, code: Directory) -> GeneratedCode:
         return _core.core(session=self).generated_code(code)
 
-    def git(self, url: str, *, keep_git_dir: bool | None = True, ssh_known_hosts: str | None = '', ssh_auth_socket: Socket | None = None, http_auth_username: str | None = '', http_auth_token: Secret | None = None, http_auth_header: Secret | None = None, experimental_service_host: Service | None = None,) -> GitRepository:
-        return _core.core(session=self).git(url, keep_git_dir=keep_git_dir, ssh_known_hosts=ssh_known_hosts, ssh_auth_socket=ssh_auth_socket, http_auth_username=http_auth_username, http_auth_token=http_auth_token, http_auth_header=http_auth_header, experimental_service_host=experimental_service_host)
+    def git(self, url: str, *, keep_git_dir: bool | None = True, ssh_known_hosts: str | None = '', ssh_auth_socket: Socket | None = None, http_auth_username: str | None = '', http_auth_token: Secret | None = None, http_auth_header: Secret | None = None, experimental_service_host: Service | None = None, http_auth_provider: GitHTTPAuthProvider | None = None,) -> GitRepository:
+        return _core.core(session=self).git(url, keep_git_dir=keep_git_dir, ssh_known_hosts=ssh_known_hosts, ssh_auth_socket=ssh_auth_socket, http_auth_username=http_auth_username, http_auth_token=http_auth_token, http_auth_header=http_auth_header, experimental_service_host=experimental_service_host, http_auth_provider=http_auth_provider)
+
+    def git_http_auth_provider(self, socket: Socket) -> GitHTTPAuthProvider:
+        return _core.core(session=self).git_http_auth_provider(socket)
 
     def host(self) -> Host:
         return _core.core(session=self).host()
@@ -94,9 +100,6 @@ class Client(_Session):
 
     async def id(self) -> str:
         return await _core.core(session=self).id()
-
-    def identifier(self, name: str) -> Identifier:
-        return _core.core(session=self).identifier(name)
 
     def json(self) -> JSONValue:
         return _core.core(session=self).json()
@@ -113,11 +116,14 @@ class Client(_Session):
     def module_source(self, ref_string: str, *, version: str | None = '', ref_pin: str | None = '', disable_find_up: bool | None = False, allow_not_exists: bool | None = False, require_kind: ModuleSourceKind | None = None,) -> ModuleSource:
         return _core.core(session=self).module_source(ref_string, version=version, ref_pin=ref_pin, disable_find_up=disable_find_up, allow_not_exists=allow_not_exists, require_kind=require_kind)
 
-    async def naming_dictionary(self) -> list[NamingTerm]:
-        return await _core.core(session=self).naming_dictionary()
+    def naming(self, *, version: str | None = None) -> Naming:
+        return _core.core(session=self).naming(version=version)
 
     def node(self, id: _Type) -> Node:
         return _core.core(session=self).node(id)
+
+    def prompt(self, message: str, *, key: str | None = None,) -> Prompt:
+        return _core.core(session=self).prompt(message, key=key)
 
     def schema(self, json: JSON) -> Schema:
         return _core.core(session=self).schema(json)
@@ -128,11 +134,17 @@ class Client(_Session):
     async def serve_module(self, address: str, *, ref_pin: str | None = '',) -> Void | None:
         await _core.core(session=self).serve_module(address, ref_pin=ref_pin)
 
+    def service(self) -> Service:
+        return _core.core(session=self).service()
+
     def set_secret(self, name: str, plaintext: str) -> Secret:
         return _core.core(session=self).set_secret(name, plaintext)
 
     async def set_session_title(self, title: str) -> Void | None:
         await _core.core(session=self).set_session_title(title)
+
+    async def socket_listener(self) -> SocketListener:
+        return await _core.core(session=self).socket_listener()
 
     def source_map(self, filename: str, line: int, column: int,) -> SourceMap:
         return _core.core(session=self).source_map(filename, line, column)
@@ -162,7 +174,7 @@ __all__ = [
     "ArtifactDimension",
     "ArtifactDimensionKey",
     "ArtifactDimensionKind",
-    "ArtifactPath",
+    "ArtifactMatrix",
     "Artifacts",
     "BuildArg",
     "Bytes",
@@ -180,6 +192,7 @@ __all__ = [
     "CollectionTypeDef",
     "Command",
     "Container",
+    "ContainerRegistryAuthProvider",
     "CurrentModule",
     "DiffStat",
     "DiffStatKind",
@@ -200,6 +213,7 @@ __all__ = [
     "FieldTypeDef",
     "File",
     "FileType",
+    "ForwardLevel",
     "Function",
     "FunctionArg",
     "FunctionCachePolicy",
@@ -210,6 +224,7 @@ __all__ = [
     "GitBundle",
     "GitBundleRef",
     "GitCommit",
+    "GitHTTPAuthProvider",
     "GitPushDisposition",
     "GitPushResult",
     "GitRef",
@@ -218,6 +233,7 @@ __all__ = [
     "HTTPState",
     "HealthcheckConfig",
     "Host",
+    "HostTunnel",
     "Identifier",
     "IdentifierWord",
     "IdentifierWordKind",
@@ -243,9 +259,11 @@ __all__ = [
     "ListTypeDef",
     "Module",
     "ModuleConfigClient",
+    "ModuleNaming",
     "ModuleSource",
     "ModuleSourceExperimentalFeature",
     "ModuleSourceKind",
+    "Naming",
     "NamingTerm",
     "NetworkProtocol",
     "Node",
@@ -255,6 +273,8 @@ __all__ = [
     "Platform",
     "Port",
     "PortForward",
+    "Prompt",
+    "PromptAnswer",
     "Query",
     "RegistryProtocol",
     "RemoteGitMirror",
@@ -266,7 +286,10 @@ __all__ = [
     "SearchSubmatch",
     "Secret",
     "Service",
+    "ServiceEndpoint",
     "Socket",
+    "SocketListener",
+    "SocketServer",
     "SourceMap",
     "Stat",
     "Syncer",

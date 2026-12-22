@@ -11,7 +11,6 @@ from typing import runtime_checkable as _runtime_checkable
 
 from dagger.client import Session as _Session
 from dagger.client import Target as _Target
-from dagger.client import check_core as _check_core
 from dagger.client import client_root as _client_root
 from dagger.client import client_select as _client_select
 from dagger.client._core import Arg as _Arg
@@ -21,13 +20,9 @@ from dagger.client.base import Input as _Input
 from dagger.client.base import Root as _Root
 from dagger.client.base import Scalar as _Scalar
 from dagger.client.base import Type as _Type
-from dagger_clients.core import CORE_DIGEST as _installed_core
+from ._target import NAME, PIN, REF
 
-from ._target import CORE_DIGEST, NAME, PIN, REF
-
-_check_core(NAME, CORE_DIGEST, _installed_core)
-
-from dagger_clients.core import (  # noqa: E402
+from dagger_clients.core import (
     Container,
     Service,
 )
@@ -36,7 +31,7 @@ _TARGET = _Target(name=NAME, ref=REF, pin=PIN)
 """The module that this client loads on first use."""
 
 
-class DaggerMcp(_Type):
+class DaggerMCP(_Type):
     """ MCP server for Dagger engine introspection.  Provides tools for
     learning the Dagger GraphQL schema, running queries, and getting SDK-
     specific guidance for Python, TypeScript, and Go.  """
@@ -55,7 +50,7 @@ class DaggerMcp(_Type):
         return Container(_ctx)
 
     async def id(self) -> str:
-        """A unique identifier for this DaggerMcp.
+        """A unique identifier for this DaggerMCP.
 
         Note
         ----
@@ -95,7 +90,7 @@ class DaggerMcp(_Type):
         return Service(_ctx)
 
 
-def dagger_mcp(*, session: _Session | None = None) -> DaggerMcp:
+def dagger_mcp(*, session: _Session | None = None) -> DaggerMCP:
     """
     MCP server for Dagger engine introspection.
 
@@ -104,10 +99,10 @@ def dagger_mcp(*, session: _Session | None = None) -> DaggerMcp:
     and getting SDK-specific guidance for Python, TypeScript, and Go.
     """
     _args: list[_Arg] = []
-    return _client_root(DaggerMcp, _TARGET, "daggerMcp", _args, session=session)
+    return _client_root(DaggerMCP, _TARGET, "daggerMcp", _args, session=session)
 
 
 __all__ = [
-    "DaggerMcp",
+    "DaggerMCP",
     "dagger_mcp",
 ]

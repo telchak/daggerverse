@@ -15,7 +15,7 @@ import dagger_clients.dagger_mcp as _dagger_mcp
 import dagger_clients.github_issue as _github_issue
 from dagger_clients.core import *  # noqa: F403
 from dagger_clients.dagger_mcp import (
-    DaggerMcp,
+    DaggerMCP,
 )
 from dagger_clients.github_issue import (
     GithubIssue,
@@ -64,7 +64,7 @@ class Client(_Session):
     def current_workspace(self) -> Workspace:
         return _core.core(session=self).current_workspace()
 
-    def dagger_mcp(self) -> DaggerMcp:
+    def dagger_mcp(self) -> DaggerMCP:
         return _dagger_mcp.dagger_mcp(session=self)
 
     async def default_platform(self) -> Platform:
@@ -179,7 +179,7 @@ __all__ = [
     "ArtifactDimension",
     "ArtifactDimensionKey",
     "ArtifactDimensionKind",
-    "ArtifactPath",
+    "ArtifactMatrix",
     "Artifacts",
     "BuildArg",
     "Bytes",
@@ -198,7 +198,7 @@ __all__ = [
     "Command",
     "Container",
     "CurrentModule",
-    "DaggerMcp",
+    "DaggerMCP",
     "DiffStat",
     "DiffStatKind",
     "Directory",

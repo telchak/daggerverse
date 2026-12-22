@@ -3,4 +3,4 @@
 NAME = "github-issue"
 REF = "github.com/kpenfound/dag/github-issue@b316e472d3de5bb0e54fe3991be68dc85e33ef38"
 PIN = "b316e472d3de5bb0e54fe3991be68dc85e33ef38"
-CORE_DIGEST = "sha256:0572617b0dbaa0ae70095a9b6a1ac99ca1e5558e08443132e3dc9a1995d36908"
+CORE_DIGEST = "sha256:31af3896ac5b77da457ddc84b4a831d3ccac6b416f5db09f241beda10fcdc2b6"
