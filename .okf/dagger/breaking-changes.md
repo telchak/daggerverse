@@ -1,9 +1,9 @@
 ---
 type: Reference
 title: "Dagger releases and breaking changes relevant here"
-description: "Engine changes from v0.19 to v1.0.0-beta.23 that affected or constrain this repository's modules, including the 0.x to 1.0 migration."
+description: "Engine changes from v0.19 to v1.0.0 that affected or constrain this repository's modules, including the 0.x to 1.0 migration."
 tags: [dagger, versions, gotcha, migration]
-generated: { by: claude-code/2.1.310, at: 2026-11-01T19:00:00Z }
+generated: { by: claude-code/2.1.356, at: 2026-12-22T10:30:00Z }
 stale_after: 2027-01-24T00:00:00Z
 sources:
   - id: v020
@@ -39,6 +39,11 @@ sources:
     title: "Dagger docs: Python SDK reference (v1.0.0-beta.21)"
     author: team:dagger
     last_modified: 2026-10-23T09:33:31+02:00
+  - id: v100
+    resource: https://github.com/dagger/dagger/releases/tag/v1.0.0
+    title: "Dagger v1.0.0 release"
+    author: team:dagger
+    last_modified: 2026-12-21T19:51:43Z
 ---
 
 | Version | Date | What matters here |
@@ -49,7 +54,8 @@ sources:
 | v0.21.0 | 2026-05-22 | caching moved to DagQL (BuildKit solver removed); `generate` functions auto-expose checks; opt-in workspace lockfiles; Python SDK AST analyzer fixes[^v021] |
 | v0.21.10 | 2026-10 | last 0.x pin (`main` before the migration) |
 | v1.0.0-beta.21 | 2026-10-23 | first 1.0 pin; see [the migration](/decisions/migrate-to-dagger-1-0.md) |
-| v1.0.0-beta.23 | 2026-10-30 | current pin. Fixes three issues filed from this repository: `LLM.withMCPServer` hanging on its second step (dagger/dagger#14856, fixed by #14932), Gemini 3 thought signatures dropped by the OpenAI client (#14877, fixed by #14929), and `Workspace.search` from Windows clients (#14842, fixed by #14843). A check's result is now cached across sessions like any other function, and `cmd://` settings moved to `--global`. **Breaking:** secret addresses need a full scheme (`env://NAME`, `file://PATH`, `cmd://COMMAND`); the `env:NAME` shorthand and bare names are rejected with "secret address must name its provider with a scheme" (dagger/dagger#14893). CI, the READMEs, the examples and Daggie's prompt moved to the full form; until then every credentialed CI job failed. Clients and modules on API versions before v1.0.0 keep the old behaviour |
+| v1.0.0-beta.23 | 2026-10-30 | last beta pin. Fixes three issues filed from this repository: `LLM.withMCPServer` hanging on its second step (dagger/dagger#14856, fixed by #14932), Gemini 3 thought signatures dropped by the OpenAI client (#14877, fixed by #14929), and `Workspace.search` from Windows clients (#14842, fixed by #14843). A check's result is now cached across sessions like any other function, and `cmd://` settings moved to `--global`. **Breaking:** secret addresses need a full scheme (`env://NAME`, `file://PATH`, `cmd://COMMAND`); the `env:NAME` shorthand and bare names are rejected with "secret address must name its provider with a scheme" (dagger/dagger#14893). CI, the READMEs, the examples and Daggie's prompt moved to the full form; until then every credentialed CI job failed. Clients and modules on API versions before v1.0.0 keep the old behaviour |
+| v1.0.0 | 2026-12-21 | current pin: the final release, after 34 betas, and the first 1.0 version published as a GitHub release.[^v100] The changes of beta.24 to beta.34 have not been reviewed here yet. **Breaking here:** the Python SDK locked in `dagger.lock` (python-sdk v1.3.0, with sdk-helpers v1.0.6) cannot generate on this engine: its Dang checker now rejects a nullable type pattern in a `rescue` arm ("a type pattern is the non-null type its arm binds: write `error: Error! =>`"), so every scope failed. `dagger lock update` fails the same way, because it loads the locked SDK first; deleting the python-sdk and sdk-helpers lines from `dagger.lock` and running `dagger generate -y` re-resolved them to python-sdk v1.14.2 and sdk-helpers v1.0.16, and regenerated every `sdk/`, `clients/` and `uv.lock`. `dagger lock update` takes no `--progress` flag |
 
 # 0.x to 1.0: what changed for these modules
 
@@ -84,3 +90,4 @@ tool schemas come from the engine), and follow
 [^migrate]: Dagger docs: Migrate to Dagger 1.0 (v1.0.0-beta.21)
 [^agents-design]: Dagger design: Workspace Agents (v1.0.0-beta.21)
 [^python]: Dagger docs: Python SDK reference (v1.0.0-beta.21)
+[^v100]: Dagger v1.0.0 release

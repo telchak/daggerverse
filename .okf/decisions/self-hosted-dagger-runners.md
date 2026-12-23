@@ -3,7 +3,7 @@ type: Decision
 title: "Self-hosted ARC runners labelled by Dagger version"
 description: "CI jobs run on self-hosted Actions Runner Controller runners labelled dagger-v<version> instead of ubuntu-latest with engine-cache restore."
 tags: [decision, ci, runners, caching]
-generated: { by: claude-code/2.1.310, at: 2026-11-01T19:00:00Z }
+generated: { by: claude-code/2.1.356, at: 2026-12-22T10:30:00Z }
 stale_after: 2027-04-24T00:00:00Z
 sources:
   - id: arc
@@ -51,11 +51,12 @@ sources:
 The runner label embeds the engine version, so it is bumped by [Renovate](/infrastructure/renovate.md)
 together with `DAGGER_VERSION`, and a runner for the new version must exist before the PR can run.
 
-With Dagger 1.0 every Dagger job runs on `dagger-v1.0.0-beta.23` (`DAGGER_VERSION: "1.0.0-beta.23"`),
-so an ARC runner scale set with that label must exist before the migration merges.[^ci] The CLI
+With Dagger 1.0 every Dagger job runs on `dagger-v1.0.0` (`DAGGER_VERSION: "1.0.0"`, since
+2026-12-22; `dagger-v1.0.0-beta.23` before), so an ARC runner scale set with that label must
+exist before a version bump merges.[^ci] The CLI
 starts an engine of its own version, so CLI and engine must match on the runners too.[^contributing] Renovate's
-label regex accepts prerelease suffixes, and the 1.0 betas are read as Git tags (`github-tags`
-datasource), since they have no GitHub Releases.[^renovate]
+label regex accepts prerelease suffixes, and Dagger versions are read as Git tags (`github-tags`
+datasource), since the 1.0 betas had no GitHub Releases.[^renovate]
 
 [^arc]: ci(github-actions): Add ARC GitHub Runners to CI workflow
 [^revert-cache]: revert: remove Dagger engine caching (added latency instead of saving)

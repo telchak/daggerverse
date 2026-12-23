@@ -1,5 +1,13 @@
 # Update Log
 
+## 2026-12-22
+* **Regeneration**: The repository moved from Dagger v1.0.0-beta.23 to v1.0.0, the final release
+  (`DAGGER_VERSION`, runner label `dagger-v1.0.0`, README badge and snippets, CONTRIBUTING,
+  `dagger.lock`, regenerated SDK code). [Breaking changes](/dagger/breaking-changes.md) records
+  the release and why the locked Python SDK had to move to v1.14.2 (sdk-helpers v1.0.16) by hand;
+  [running tests locally](/playbooks/run-tests-locally.md) gains the Windows workarounds for CLI
+  1.0.0. The concepts that name the version were regenerated.
+
 ## 2026-11-01
 * **Regeneration**: The repository moved from Dagger v1.0.0-beta.21 to v1.0.0-beta.23 (`DAGGER_VERSION`,
   runner label, `dagger.lock`, regenerated SDK code). beta.23 fixes the three upstream issues filed

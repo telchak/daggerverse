@@ -180,7 +180,7 @@ __all__ = [
     "ArtifactDimension",
     "ArtifactDimensionKey",
     "ArtifactDimensionKind",
-    "ArtifactPath",
+    "ArtifactMatrix",
     "Artifacts",
     "BuildArg",
     "Bytes",

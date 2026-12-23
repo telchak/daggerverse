@@ -11,7 +11,6 @@ from typing import runtime_checkable as _runtime_checkable
 
 from dagger.client import Session as _Session
 from dagger.client import Target as _Target
-from dagger.client import check_core as _check_core
 from dagger.client import client_root as _client_root
 from dagger.client import client_select as _client_select
 from dagger.client._core import Arg as _Arg
@@ -21,13 +20,9 @@ from dagger.client.base import Input as _Input
 from dagger.client.base import Root as _Root
 from dagger.client.base import Scalar as _Scalar
 from dagger.client.base import Type as _Type
-from dagger_clients.core import CORE_DIGEST as _installed_core
+from ._target import NAME, PIN, REF
 
-from ._target import CORE_DIGEST, NAME, PIN, REF
-
-_check_core(NAME, CORE_DIGEST, _installed_core)
-
-from dagger_clients.core import (  # noqa: E402
+from dagger_clients.core import (
     Container,
     Directory,
     Secret,
@@ -85,7 +80,7 @@ class GcpAuth(_Type):
             _Arg("oidcRequestUrl", oidc_request_url),
             _Arg("serviceAccountEmail", service_account_email, None),
         ]
-        _ctx = self._select("accessTokenFromGithubActions", _args)
+        _ctx = self._select("accessTokenFromGitHubActions", _args)
         return Secret(_ctx)
 
     def access_token_from_oidc_token(self, oidc_token: Secret, workload_identity_provider: str, project_id: str, *, service_account_email: str | None = None,) -> Secret:
@@ -240,7 +235,7 @@ class GcpAuth(_Type):
             _Arg("region", region, 'us-central1'),
             _Arg("image", image, 'google/cloud-sdk:alpine'),
         ]
-        _ctx = self._select("gcloudContainerFromGithubActions", _args)
+        _ctx = self._select("gcloudContainerFromGitHubActions", _args)
         return Container(_ctx)
 
     def gcloud_container_from_host(self, project_id: str, gcloud_config: Directory, *, region: str = 'us-central1', image: str = 'google/cloud-sdk:alpine', components: list[str] | None = None,) -> Container:
@@ -431,7 +426,7 @@ class GcpAuth(_Type):
             _Arg("oidcRequestToken", oidc_request_token),
             _Arg("oidcRequestUrl", oidc_request_url),
         ]
-        _ctx = self._select("oidcTokenFromGithubActions", _args)
+        _ctx = self._select("oidcTokenFromGitHubActions", _args)
         return Secret(_ctx)
 
     async def verify_credentials(self, credentials: Secret) -> str:

@@ -1,10 +1,10 @@
-import glob, os, re, sys, tomllib
+import glob, json, os, re, sys, tomllib
 root = sys.argv[1]
 sub = os.path.normpath(sys.argv[2])
 vendored = sys.argv[3]
 module = os.path.join(root, sub)
 def fail(message):
-    print('error\t' + message)
+    print(json.dumps({'error': message}))
     sys.exit(0)
 def load(rel, file='pyproject.toml'):
     path = os.path.normpath(os.path.join(rel, file))
@@ -42,9 +42,9 @@ def name(requirement):
 doc = load('.')
 members = strings(table(doc, 'tool', 'uv', 'workspace').get('members'), 'members', 'pyproject.toml')
 wanted = {name(r) for r in strings(table(doc, 'project').get('dependencies'), 'dependencies', 'pyproject.toml')}
+on_core = 'dagger-clients-core' in wanted
 dirs = []
 for member in members:
-    print('member\t' + member)
     for found in sorted(glob.glob(os.path.join(module, member, 'pyproject.toml'))):
         rel = os.path.relpath(os.path.dirname(found), module)
         if rel not in dirs:
@@ -62,9 +62,6 @@ while True:
         break
     needed += found
     wanted = set().union(*(projects[rel][1] for rel in found))
-for rel in dirs:
-    if rel in needed:
-        print('local\t./' + rel)
 inputs = ['pyproject.toml', 'uv.lock', 'uv.toml', '.python-version'] + dirs + ([] if vendored in members else [vendored])
 paths = []
 sourced = {}
@@ -97,11 +94,7 @@ whole = any(isinstance(url, str) and '://' not in url for url in urls)
 whole = whole or any('project' not in member or bool(set(table(member, 'project').get('dynamic') or []) - {'version'}) for member in list(docs.values()) + list(sourced.values()))
 whole = whole or os.path.exists(os.path.join(module, 'requirements.lock'))
 whole = whole or any(os.path.isabs(path) or outside(path) for path in inputs)
-# The module itself installs after the source mount, so members, path sources and the
-# SDK-written vendored package are what the dependency step builds.
 whole = whole or any('backend-path' in table(member, 'build-system') for member in [docs[rel] for rel in dirs] + list(sourced.values()))
-# A path source the walk follows reads only its own directory unless its project names
-# a parent directory outside its [tool.uv.sources] or keeps a uv.toml beside it.
 whole = whole or any(reads_beside(rel, project) for rel, project in sourced.items())
 above = []
 parts = [] if sub == '.' else sub.split('/')
@@ -110,8 +103,6 @@ for i in range(len(parts)):
     whole = whole or any(os.path.exists(os.path.join(root, rel, f)) for f in ('pyproject.toml', 'uv.toml'))
     if os.path.exists(os.path.join(root, rel, '.python-version')):
         above.append(os.path.normpath(os.path.join(rel, '.python-version')))
-for path in ['.'] if whole else above + [os.path.normpath(os.path.join(sub, p)) for p in inputs]:
-    print('input\t' + path)
 def text(value):
     return value if isinstance(value, str) and '\t' not in value and '\n' not in value else ''
 def flag(value, default):
@@ -120,15 +111,27 @@ project = table(doc, 'project')
 dagger = table(doc, 'tool', 'dagger')
 indexes = table(doc, 'tool', 'uv').get('index')
 indexes = [index for index in (indexes if isinstance(indexes, list) else [indexes]) if isinstance(index, dict) and text(index.get('name')) == '']
-settings = {
+is_scope = on_core or vendored in members
+base_image = text(dagger.get('base-image'))
+pinned = os.path.join(module, '.python-version')
+if not base_image and os.path.exists(pinned):
+    with open(pinned) as f:
+        python_version = f.read().strip()
+else:
+    floor = re.match(r'\s*(?:==|>=)(.*)', text(project.get('requires-python')))
+    python_version = floor.group(1).strip() if floor else ''
+config = {
     'projectName': text(project.get('name')),
-    'requiresPython': text(project.get('requires-python')),
-    'baseImage': text(dagger.get('base-image')),
-    'useUv': 'true' if flag(dagger.get('use-uv'), True) else 'false',
+    'pythonVersion': python_version,
+    'baseImage': base_image,
+    'useUv': flag(dagger.get('use-uv'), True),
     'uvVersion': text(dagger.get('uv-version')),
+    'isScope': is_scope,
+    'members': members,
+    'locals': ['./' + rel for rel in dirs if rel in needed] if is_scope else ['./' + vendored],
+    'inputs': ['.'] if whole else above + [os.path.normpath(os.path.join(sub, p)) for p in inputs],
     'vendorPath': text(table(doc, 'tool', 'uv', 'sources', 'dagger-io').get('path')),
     'indexURL': next((text(index.get('url')) for index in indexes if flag(index.get('default'), False)), ''),
     'extraIndexURL': next((text(index.get('url')) for index in indexes if not flag(index.get('default'), False)), ''),
 }
-for key, value in settings.items():
-    print('setting\t' + key + '\t' + value)
+print(json.dumps({'config': config}))

@@ -93,6 +93,8 @@ class ArtifactDimensionKind(_Enum):
 
     MODULE = 'MODULE'
 
+    NAME = 'NAME'
+
     TYPE = 'TYPE'
 
 
@@ -524,6 +526,8 @@ class BuildArg(_Input):
         if not (isinstance(self.value, str)):
             raise _type_error("BuildArg.__init__", "value", self.value, "str")
 
+    _graphql_names = (('name', 'name'), ('value', 'value'))
+
 
 @_dataclass(slots=True)
 class LLMContentBlockInput(_Input):
@@ -586,6 +590,8 @@ class LLMContentBlockInput(_Input):
         if not (self.tool_name is None or isinstance(self.tool_name, str)):
             raise _type_error("LLMContentBlockInput.__init__", "tool_name", self.tool_name, "str | None")
 
+    _graphql_names = (('kind', 'kind'), ('arguments', 'arguments'), ('call_id', 'callId'), ('content', 'content'), ('data', 'data'), ('errored', 'errored'), ('file', 'file'), ('mime_type', 'mimeType'), ('signature', 'signature'), ('text', 'text'), ('tool_name', 'toolName'))
+
 
 @_dataclass(slots=True)
 class LLMMessageOriginInput(_Input):
@@ -614,6 +620,8 @@ class LLMMessageOriginInput(_Input):
         if not (self.reply_to is None or isinstance(self.reply_to, str)):
             raise _type_error("LLMMessageOriginInput.__init__", "reply_to", self.reply_to, "str | None")
 
+    _graphql_names = (('kind', 'kind'), ('agent_name', 'agentName'), ('ref', 'ref'), ('reply_to', 'replyTo'))
+
 
 @_dataclass(slots=True)
 class PipelineLabel(_Input):
@@ -630,6 +638,8 @@ class PipelineLabel(_Input):
             raise _type_error("PipelineLabel.__init__", "name", self.name, "str")
         if not (isinstance(self.value, str)):
             raise _type_error("PipelineLabel.__init__", "value", self.value, "str")
+
+    _graphql_names = (('name', 'name'), ('value', 'value'))
 
 
 @_dataclass(slots=True)
@@ -652,6 +662,8 @@ class PortForward(_Input):
             raise _type_error("PortForward.__init__", "frontend", self.frontend, "int | None")
         if not (self.protocol is None or isinstance(self.protocol, NetworkProtocol)):
             raise _type_error("PortForward.__init__", "protocol", self.protocol, "NetworkProtocol | None")
+
+    _graphql_names = (('backend', 'backend'), ('frontend', 'frontend'), ('protocol', 'protocol'))
 
 
 @_runtime_checkable
@@ -1343,7 +1355,7 @@ class Agent(_Type):
         _ctx = self._select("seed", _args)
         return LLM(_ctx)
 
-    async def send(self, message: str, *, reply_to: str | None = '', content: list[LLMContentBlockInput] | None = None,) -> str:
+    async def send(self, message: str, *, reply_to: str | None = '', content: list[LLMContentBlockInput] | None = None,) -> "AgentMessage":
         """Enqueue a message, on the record: it is consumed at a step boundary,
         appends to the agent's history, and steers the running turn or opens a
         new one.
@@ -1378,16 +1390,6 @@ class Agent(_Type):
             inputs are resolved and all content is validated before
             enqueueing. Pass an empty message for media-only sends.
 
-        Returns
-        -------
-        str
-            The `ID` scalar type represents a unique identifier, often used to
-            refetch an object or as key for a cache. The ID type appears in a
-            JSON response as a String; however, it is not intended to be
-            human-readable. When expected as an input type, any string (such
-            as `"4"`) or integer (such as `4`) input value will be accepted as
-            an ID.
-
         Raises
         ------
         ExecuteTimeoutError
@@ -1407,7 +1409,8 @@ class Agent(_Type):
             _Arg("content", [] if content is None else content, []),
         ]
         _ctx = self._select("send", _args)
-        return await _ctx.execute(str)
+        _id = await _ctx.execute(_Scalar)
+        return AgentMessage(_ctx.select_id("AgentMessage", _id))
 
     def snapshot(self) -> "LLM":
         """The conversation as of the last committed step: immutable, branchable,
@@ -1660,9 +1663,7 @@ class Artifact(_Type):
         return await _ctx.execute(str)
 
     async def dimension_keys(self) -> list["ArtifactDimensionKey"]:
-        """The module name, collection keys, and full path key in the artifact
-        type dimension.
-        """
+        """The keys that select this row in its matrix."""
         _args: list[_Arg] = []
         _ctx = self._select("dimensionKeys", _args)
         return await _ctx.execute_object_list(ArtifactDimensionKey)
@@ -1780,20 +1781,35 @@ class Artifact(_Type):
         _ctx = self._select("path", _args)
         return await _ctx.execute(list[str])
 
-    async def uri(self, *, absolute: bool | None = False, dimension_keys: bool | None = True, type_assertion: bool | None = False,) -> str:
-        """The artifact's DAG address, such as dag://engine-dev/playground.
+    async def type_name(self) -> str:
+        """The GraphQL type name of the artifact value.
+
+        Returns
+        -------
+        str
+            The `String` scalar type represents textual data, represented as
+            UTF-8 character sequences. The String type is most often used by
+            GraphQL to represent free-form human-readable text.
+
+        Raises
+        ------
+        ExecuteTimeoutError
+            If the time to execute the query exceeds the configured timeout.
+        QueryError
+            If the API returns an error.
+        """
+        _args: list[_Arg] = []
+        _ctx = self._select("typeName", _args)
+        return await _ctx.execute(str)
+
+    async def uri(self, *, absolute: bool | None = False) -> str:
+        """The DAG address of this matrix row, such as
+        dag://#GolangTest.test&golang-test=TestFoo.
 
         Parameters
         ----------
         absolute:
-            Prefix the workspace's Git address and commit:
-            dag://<workspace>@<commit>:<path>. Fails if the artifact has no
-            workspace, or its workspace has no Git address.
-        dimension_keys:
-            Include the dimension keys as a query. Without them, the address
-            is a path selector.
-        type_assertion:
-            Include the artifact type in the scheme: dag+container://.
+            Include the workspace Git address and commit.
 
         Returns
         -------
@@ -1811,14 +1827,8 @@ class Artifact(_Type):
         """
         if not (absolute is None or isinstance(absolute, bool)):
             raise _type_error("Artifact.uri", "absolute", absolute, "bool | None")
-        if not (dimension_keys is None or isinstance(dimension_keys, bool)):
-            raise _type_error("Artifact.uri", "dimension_keys", dimension_keys, "bool | None")
-        if not (type_assertion is None or isinstance(type_assertion, bool)):
-            raise _type_error("Artifact.uri", "type_assertion", type_assertion, "bool | None")
         _args = [
             _Arg("absolute", absolute, False),
-            _Arg("dimensionKeys", dimension_keys, True),
-            _Arg("typeAssertion", type_assertion, False),
         ]
         _ctx = self._select("uri", _args)
         return await _ctx.execute(str)
@@ -1901,8 +1911,7 @@ class ArtifactDimension(_Type):
         return await _ctx.execute(str)
 
     async def identifier(self) -> str:
-        """Stable identifier: collection schema path, type:TypeName for an
-        artifact type, or module.
+        """The identifier of this matrix dimension.
 
         Returns
         -------
@@ -2117,12 +2126,34 @@ class ArtifactDimensionKey(_Type):
         return await _ctx.execute(str)
 
 
-class ArtifactPath(_Type):
-    """A schema path and its dimensions. The path can exist even when its
-    collections have no runtime items."""
+class ArtifactMatrix(_Type):
+    """Artifacts from the same field of a collection item or module."""
+
+    async def count(self) -> int:
+        """The exact number of selected artifacts in this matrix. Resolves
+        collection keys.
+
+        Returns
+        -------
+        int
+            The `Int` scalar type represents non-fractional signed whole
+            numeric values. Int can represent values between -(2^31) and 2^31
+            - 1.
+
+        Raises
+        ------
+        ExecuteTimeoutError
+            If the time to execute the query exceeds the configured timeout.
+        QueryError
+            If the API returns an error.
+        """
+        _args: list[_Arg] = []
+        _ctx = self._select("count", _args)
+        return await _ctx.execute(int)
 
     async def description(self) -> str:
-        """The description of the field at this path.
+        """The shared description of the selected schema fields, or an empty
+        string if their descriptions differ.
 
         Returns
         -------
@@ -2143,7 +2174,8 @@ class ArtifactPath(_Type):
         return await _ctx.execute(str)
 
     async def dimensions(self) -> list[str]:
-        """The dimension identifiers required by this path.
+        """The sorted dimension identifiers for this matrix, including dimensions
+        of empty collections.
 
         Returns
         -------
@@ -2164,7 +2196,7 @@ class ArtifactPath(_Type):
         return await _ctx.execute(list[str])
 
     async def id(self) -> str:
-        """A unique identifier for this ArtifactPath.
+        """A unique identifier for this ArtifactMatrix.
 
         Note
         ----
@@ -2191,8 +2223,8 @@ class ArtifactPath(_Type):
         _ctx = self._select("id", _args)
         return await _ctx.execute(str)
 
-    async def load_error(self) -> str:
-        """A module load failure for this path, or an empty string.
+    async def name(self) -> str:
+        """The full matrix name.
 
         Returns
         -------
@@ -2209,49 +2241,7 @@ class ArtifactPath(_Type):
             If the API returns an error.
         """
         _args: list[_Arg] = []
-        _ctx = self._select("loadError", _args)
-        return await _ctx.execute(str)
-
-    async def module_name(self) -> str:
-        """The installed module name.
-
-        Returns
-        -------
-        str
-            The `String` scalar type represents textual data, represented as
-            UTF-8 character sequences. The String type is most often used by
-            GraphQL to represent free-form human-readable text.
-
-        Raises
-        ------
-        ExecuteTimeoutError
-            If the time to execute the query exceeds the configured timeout.
-        QueryError
-            If the API returns an error.
-        """
-        _args: list[_Arg] = []
-        _ctx = self._select("moduleName", _args)
-        return await _ctx.execute(str)
-
-    async def uri(self) -> str:
-        """The DAG address of this path, without dimension keys.
-
-        Returns
-        -------
-        str
-            The `String` scalar type represents textual data, represented as
-            UTF-8 character sequences. The String type is most often used by
-            GraphQL to represent free-form human-readable text.
-
-        Raises
-        ------
-        ExecuteTimeoutError
-            If the time to execute the query exceeds the configured timeout.
-        QueryError
-            If the API returns an error.
-        """
-        _args: list[_Arg] = []
-        _ctx = self._select("uri", _args)
+        _ctx = self._select("name", _args)
         return await _ctx.execute(str)
 
 
@@ -2324,19 +2314,6 @@ class Artifacts(_Type):
         _ctx = self._select("dimensionDefinitions", _args)
         return await _ctx.execute_object_list(ArtifactDimension)
 
-    async def dimension_items(self, dimension: str) -> list[Artifact]:
-        """List collection items represented in this selection for the given
-        dimension. Preserve parent keys and remove duplicate item addresses.
-        Does not evaluate item values.
-        """
-        if not (isinstance(dimension, str)):
-            raise _type_error("Artifacts.dimension_items", "dimension", dimension, "str")
-        _args = [
-            _Arg("dimension", dimension),
-        ]
-        _ctx = self._select("dimensionItems", _args)
-        return await _ctx.execute_object_list(Artifact)
-
     async def dimension_keys(self, dimension: str) -> list[str]:
         """List keys represented in this selection for the given dimension,
         sorted with no duplicates.
@@ -2363,9 +2340,13 @@ class Artifacts(_Type):
         _ctx = self._select("dimensionKeys", _args)
         return await _ctx.execute(list[str])
 
-    async def dimensions(self) -> list[str]:
-        """List dimension identifiers represented in this selection, sorted with
-        no duplicates.
+    async def dimensions(self, *, all: bool | None = False) -> list[str]:
+        """List the dimensions of the selected matrix rows.
+
+        Parameters
+        ----------
+        all:
+            Include dimensions of selected matrices with no rows.
 
         Returns
         -------
@@ -2381,7 +2362,11 @@ class Artifacts(_Type):
         QueryError
             If the API returns an error.
         """
-        _args: list[_Arg] = []
+        if not (all is None or isinstance(all, bool)):
+            raise _type_error("Artifacts.dimensions", "all", all, "bool | None")
+        _args = [
+            _Arg("all", all, False),
+        ]
         _ctx = self._select("dimensions", _args)
         return await _ctx.execute(list[str])
 
@@ -2401,12 +2386,22 @@ class Artifacts(_Type):
         _ctx = self._select("filterDimensionKeys", _args)
         return Artifacts(_ctx)
 
-    def filter_dimensions(self, dimensions: list[str]) -> _Self:
-        """Keep artifacts selected through any listed dimension."""
+    def filter_dimensions(self, dimensions: list[str], *, exclude: bool | None = False,) -> _Self:
+        """Keep artifacts selected through any listed dimension.
+
+        Parameters
+        ----------
+        dimensions:
+        exclude:
+            Remove artifacts with any listed dimension.
+        """
         if not (isinstance(dimensions, list) and all(isinstance(_v0, str) for _v0 in dimensions)):
             raise _type_error("Artifacts.filter_dimensions", "dimensions", dimensions, "list[str]")
+        if not (exclude is None or isinstance(exclude, bool)):
+            raise _type_error("Artifacts.filter_dimensions", "exclude", exclude, "bool | None")
         _args = [
             _Arg("dimensions", dimensions),
+            _Arg("exclude", exclude, False),
         ]
         _ctx = self._select("filterDimensions", _args)
         return Artifacts(_ctx)
@@ -2517,20 +2512,12 @@ class Artifacts(_Type):
         return Artifacts(_ctx)
 
     def filter_uri(self, uri: str) -> _Self:
-        """Apply a DAG address as one filter: the chain of path, type, and
-        dimension-key filters it encodes.
-
-        The scheme is optional. The path may be a pattern; an empty path
-        selects all artifacts.
-
-        A module that failed to load keeps its load failure when the module
-        could hold what the address selects, as with every filter (see
-        Artifacts).
+        """Select artifacts by matrix, field path, type, and dimension keys.
 
         Parameters
         ----------
         uri:
-            A DAG address: [dag[+<type>]://][<path>][?<dimension>=<key>&...]
+            A matrix link or a path selector.
         """
         if not (isinstance(uri, str)):
             raise _type_error("Artifacts.filter_uri", "uri", uri, "str")
@@ -2576,6 +2563,15 @@ class Artifacts(_Type):
         _ctx = self._select("items", _args)
         return await _ctx.execute_object_list(Artifact)
 
+    async def matrices(self) -> list[ArtifactMatrix]:
+        """List matrices from the selected schema, including empty collections,
+        without resolving collection keys. Module load failures have no
+        matrix.
+        """
+        _args: list[_Arg] = []
+        _ctx = self._select("matrices", _args)
+        return await _ctx.execute_object_list(ArtifactMatrix)
+
     async def modules(self) -> list["Module"]:
         """List the modules represented in this selection without evaluating
         artifact values.
@@ -2585,41 +2581,12 @@ class Artifacts(_Type):
         return await _ctx.execute_object_list(Module)
 
     def one(self) -> Artifact:
-        """Require exactly one artifact; fail if there are zero or multiple
-        matches. Several matches are listed, one address per line.
+        """Require exactly one artifact from the selected items snapshot; fail if
+        there are zero or multiple matches.
         """
         _args: list[_Arg] = []
         _ctx = self._select("one", _args)
         return Artifact(_ctx)
-
-    async def path_definitions(self, *, absolute: bool | None = False, type_assertion: bool | None = False, dimension: str | None = None,) -> list[ArtifactPath]:
-        """List selected schema paths, including empty collections. Does not read
-        runtime values. Applies type keys and collection presence; collection
-        key values require items.
-
-        Parameters
-        ----------
-        absolute:
-            Prefix each address with the workspace's Git address and commit.
-        type_assertion:
-            Include the artifact type in each address scheme.
-        dimension:
-            Project paths to the items of this collection dimension. Preserve
-            parent dimensions and remove descendant dimensions.
-        """
-        if not (absolute is None or isinstance(absolute, bool)):
-            raise _type_error("Artifacts.path_definitions", "absolute", absolute, "bool | None")
-        if not (type_assertion is None or isinstance(type_assertion, bool)):
-            raise _type_error("Artifacts.path_definitions", "type_assertion", type_assertion, "bool | None")
-        if not (dimension is None or isinstance(dimension, str)):
-            raise _type_error("Artifacts.path_definitions", "dimension", dimension, "str | None")
-        _args = [
-            _Arg("absolute", absolute, False),
-            _Arg("typeAssertion", type_assertion, False),
-            _Arg("dimension", dimension, None),
-        ]
-        _ctx = self._select("pathDefinitions", _args)
-        return await _ctx.execute_object_list(ArtifactPath)
 
     async def types(self) -> list["TypeDef"]:
         """List concrete type definitions represented in this selection, sorted
@@ -3722,7 +3689,7 @@ class Container(_Type):
         _ctx = self._select("exitCode", _args)
         return await _ctx.execute(int)
 
-    def experimental_with_all_gp_us(self) -> _Self:
+    def experimental_with_all_gpus(self) -> _Self:
         """Configures all available GPUs on the host to be accessible to this
         container.
 
@@ -3732,7 +3699,7 @@ class Container(_Type):
             Use "withGPU" instead.
         """
         _warnings.warn(
-            "Method \"experimental_with_all_gp_us\" is deprecated: Use \"withGPU\" instead.",
+            "Method \"experimental_with_all_gpus\" is deprecated: Use \"withGPU\" instead.",
             DeprecationWarning,
             stacklevel=4,
         )                
@@ -8942,7 +8909,7 @@ class File(_Type):
         _ctx = self._select("export", _args)
         return await _ctx.execute(str)
 
-    def extract(self, *, strip_components: int | None = 0,) -> Directory:
+    def extract(self, *, strip_components: int | None = 0, include: list[str] | None = None, exclude: list[str] | None = None,) -> Directory:
         """Extracts this archive file into a directory.
 
         The format is detected from the file's contents: zip, or tar, either
@@ -8956,11 +8923,26 @@ class File(_Type):
             Remove this many leading elements from each entry's path, as tar
             --strip-components does.
             Entries with no more elements than this are skipped.
+        include:
+            If set, only entries matching one of these glob patterns, or in a
+            directory that does, are extracted (e.g., ["src/", "*.go"]).
+            Patterns match entry paths after stripComponents is applied.
+        exclude:
+            If set, entries matching one of these glob patterns, or in a
+            directory that does, are not extracted (e.g., ["**/testdata",
+            "**/*_test.go"]).
+            Patterns match entry paths after stripComponents is applied.
         """
         if not (strip_components is None or isinstance(strip_components, int)):
             raise _type_error("File.extract", "strip_components", strip_components, "int | None")
+        if not (include is None or (isinstance(include, list) and all(isinstance(_v0, str) for _v0 in include))):
+            raise _type_error("File.extract", "include", include, "list[str] | None")
+        if not (exclude is None or (isinstance(exclude, list) and all(isinstance(_v0, str) for _v0 in exclude))):
+            raise _type_error("File.extract", "exclude", exclude, "list[str] | None")
         _args = [
             _Arg("stripComponents", strip_components, 0),
+            _Arg("include", [] if include is None else include, []),
+            _Arg("exclude", [] if exclude is None else exclude, []),
         ]
         _ctx = self._select("extract", _args)
         return Directory(_ctx)
@@ -10168,7 +10150,7 @@ class GitBundle(_Type):
         _ctx = self._select("objectFormat", _args)
         return await _ctx.execute(str)
 
-    async def prerequisite_sh_as(self) -> list[str]:
+    async def prerequisite_shas(self) -> list[str]:
         """Commits that must already exist wherever this bundle is applied.
 
         Returns
@@ -11381,9 +11363,9 @@ class GitRepository(_Type):
             Identifier of the commit (e.g.,
             "b6315d8f2810962c601af73f86831f6866ea798b").
             May be abbreviated to an unambiguous hex prefix (4-40 characters),
-            which is expanded against locally available objects. Remote
-            repositories (resolved via ls-remote) can only expand prefixes of
-            already-fetched commits; use the full SHA otherwise.
+            which is expanded to the full SHA. A remote repository that has
+            not fetched the commit yet fetches the history of the refs it
+            advertises to find it.
         """
         if not (isinstance(id, str)):
             raise _type_error("GitRepository.commit", "id", id, "str")
@@ -11484,10 +11466,10 @@ class GitRepository(_Type):
             or a fully-qualified ref).
             Commit identifiers may be abbreviated: an unambiguous hex prefix
             (4-40 characters) of a commit SHA resolves like git rev-parse,
-            with named refs taking precedence. Abbreviated SHAs resolve
-            against locally available objects, so remote repositories
-            (resolved via ls-remote) can only expand prefixes of already-
-            fetched commits; use the full SHA or a named ref otherwise.
+            with named refs taking precedence, to the full SHA. A remote
+            repository that has not fetched the commit yet fetches the history
+            of the refs it advertises to find it, so only commits reachable
+            from those refs can be abbreviated.
             The name may be followed by git revision suffixes, applied left to
             right: `~N` follows first parents N times and `^N` selects the Nth
             parent (`~` and `^` mean 1, `^0` is the commit itself), e.g.
@@ -12837,8 +12819,8 @@ class LLM(_Type):
         Parameters
         ----------
         include:
-            Only include artifacts matching these path patterns, as with
-            Workspace.artifacts. A path selects that path and its children.
+            Include whole matrix addresses or path patterns, as with
+            Workspace.artifacts.
         """
         if not (include is None or (isinstance(include, list) and all(isinstance(_v0, str) for _v0 in include))):
             raise _type_error("LLM.artifacts", "include", include, "list[str] | None")
@@ -13117,7 +13099,7 @@ class LLM(_Type):
         _ctx = self._select("skills", _args)
         return await _ctx.execute_object_list(LLMSkill)
 
-    async def spawn(self, *, expertise: list[Expertise] | None = None, name: str | None = None, handle: str | None = None, state: AgentState | None = AgentState.IDLE, parent_handle: str | None = None, error: str | None = '',) -> str:
+    async def spawn(self, *, expertise: list[Expertise] | None = None, name: str | None = None, handle: str | None = None, state: AgentState | None = AgentState.IDLE, parent_handle: str | None = None, error: str | None = '',) -> Agent:
         """Spawn the conversation as an agent: a startable, addressable
         evaluation loop seeded with this conversation's state, tools, and
         workspace.
@@ -13175,16 +13157,6 @@ class LLM(_Type):
             The loop error to create the agent with, for state FAILED. Refused
             with any other state.
 
-        Returns
-        -------
-        str
-            The `ID` scalar type represents a unique identifier, often used to
-            refetch an object or as key for a cache. The ID type appears in a
-            JSON response as a String; however, it is not intended to be
-            human-readable. When expected as an input type, any string (such
-            as `"4"`) or integer (such as `4`) input value will be accepted as
-            an ID.
-
         Raises
         ------
         ExecuteTimeoutError
@@ -13213,7 +13185,8 @@ class LLM(_Type):
             _Arg("error", error, ''),
         ]
         _ctx = self._select("spawn", _args)
-        return await _ctx.execute(str)
+        _id = await _ctx.execute(_Scalar)
+        return Agent(_ctx.select_id("Agent", _id))
 
     def step(self, *, max_tokens: int | None = None) -> _Self:
         """Advance the conversation by a single step: send the queued prompt or
@@ -18762,8 +18735,8 @@ class Workspace(_Type):
         Parameters
         ----------
         include:
-            Only include artifacts matching these path patterns, as with
-            checks and services. A path selects that path and its children.
+            Include whole matrix addresses or path patterns. A path selects
+            itself and its children.
         """
         if not (include is None or (isinstance(include, list) and all(isinstance(_v0, str) for _v0 in include))):
             raise _type_error("Workspace.artifacts", "include", include, "list[str] | None")
@@ -20005,13 +19978,13 @@ class Workspace(_Type):
         return Workspace(_ctx)
 
     def with_mounted_directory(self, path: str, source: Directory) -> _Self:
-        """Return this workspace with a directory mounted read-only at the given
-        path, without mutating the source.
+        """Return this workspace with a directory mounted at the given path,
+        without mutating the source.
 
-        Mounted content is readable through the normal workspace file tools
-        but shadows the source at the mount path and stays out of the pending
-        changeset: it never appears in changes, is never exported, and cannot
-        be modified.
+        Mounted content is readable and editable through the normal workspace
+        file tools but shadows the source at the mount path and stays out of
+        the pending changeset: neither it nor edits to it appear in changes or
+        are exported. Use withoutMount to remove the mount.
 
         Parameters
         ----------
@@ -20033,13 +20006,13 @@ class Workspace(_Type):
         return Workspace(_ctx)
 
     def with_mounted_file(self, path: str, source: File) -> _Self:
-        """Return this workspace with a file mounted read-only at the given path,
-        without mutating the source.
+        """Return this workspace with a file mounted at the given path, without
+        mutating the source.
 
-        Mounted content is readable through the normal workspace file tools
-        but shadows the source at the mount path and stays out of the pending
-        changeset: it never appears in changes, is never exported, and cannot
-        be modified.
+        Mounted content is readable and editable through the normal workspace
+        file tools but shadows the source at the mount path and stays out of
+        the pending changeset: neither it nor edits to it appear in changes or
+        are exported. Use withoutMount to remove the mount.
 
         Parameters
         ----------
@@ -20119,8 +20092,9 @@ class Workspace(_Type):
         applied, without mutating the source.
 
         Paths in the patch are relative to the workspace root, whatever its
-        cwd, as `git diff` writes them. Patching a path at or under a mount is
-        an error.
+        cwd, as `git diff` writes them. Sections for paths in a mount apply to
+        the mounted content; a section cannot move a file across a mount
+        boundary or delete a mount point.
 
         .. caution::
             Experimental: This API is highly experimental and may be removed
@@ -21339,7 +21313,7 @@ def core(*, session: _Session | None = None) -> Query:
     return _client_root(Query, None, None, [], session=session)
 
 
-CORE_DIGEST = "sha256:0572617b0dbaa0ae70095a9b6a1ac99ca1e5558e08443132e3dc9a1995d36908"
+CORE_DIGEST = "sha256:31af3896ac5b77da457ddc84b4a831d3ccac6b416f5db09f241beda10fcdc2b6"
 """Digest of the core schema that this package was generated from."""
 
 
@@ -21354,7 +21328,7 @@ __all__ = [
     "ArtifactDimension",
     "ArtifactDimensionKey",
     "ArtifactDimensionKind",
-    "ArtifactPath",
+    "ArtifactMatrix",
     "Artifacts",
     "BuildArg",
     "Bytes",
